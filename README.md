@@ -8,7 +8,7 @@ App numa só página (`canalizacoes.html`) para projectos UPAC: dimensionamento 
 python3 build.py
 ```
 
-Junta `app.html`, `pv_part.html`, `sys_part.html`, `doc_part.html`, `map_part.html`, `mobile_part.html`, `data.js`, `locs.js`, `geo.js`, `pvgis.js`, `modules.json`, `inverters.json` e `serup-inversores.json` em `canalizacoes.html`.
+Junta `app.html`, `pv_part.html`, `sys_part.html`, `qd_part.html` (separador Ligações quadro), `doc_part.html`, `map_part.html`, `mobile_part.html`, `data.js`, `locs.js`, `geo.js`, `pvgis.js`, `modules.json`, `inverters.json` e `serup-inversores.json` em `canalizacoes.html`.
 
 ## Pastas
 
