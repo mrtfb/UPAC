@@ -32,6 +32,11 @@ app=app.replace('</style>',re.search(r'<style>(.*?)</style>',dp,re.S).group(1)+'
 for sid in ('view-prod','view-doc'):
     app=app.replace('  <section id="view-ref" hidden>',re.search(r'(<section id="%s".*?</section>)'%sid,dp,re.S).group(1)+'\n  <section id="view-ref" hidden>',1)
 app=app.rstrip()+'\n<script>'+re.search(r'<script>(.*)</script>',dp,re.S).group(1)+'</script>\n'
+# separador Ligações quadro (qd_part.html): vista física dos quadros, usa sysCalc() e makePdf() do sys_part
+qp=rd('qd_part.html')
+app=app.replace('</style>',re.search(r'<style>(.*?)</style>',qp,re.S).group(1)+'</style>',1)
+app=app.replace('  <section id="view-ref" hidden>',re.search(r'(<section id="view-qd".*?</section>)',qp,re.S).group(1)+'\n  <section id="view-ref" hidden>',1)
+app=app.rstrip()+'\n<script>'+re.search(r'<script>(.*)</script>',qp,re.S).group(1)+'</script>\n'
 # mapa de localização (map_part.html + geo.js e pvgis.js, gerados por geo-src/*.py); usa pv, LOCS e GEO dos separadores anteriores
 mp=rd('map_part.html')
 app=app.replace('</style>',re.search(r'<style>(.*?)</style>',mp,re.S).group(1)+'</style>',1)

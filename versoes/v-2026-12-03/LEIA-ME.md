@@ -1,0 +1,6 @@
+# Versão 2026-12-03 (v43) — separador «Ligações quadro»
+
+- Novo separador **2b · Ligações quadro** (`qd_part.html`): vista física dos quadros com os aparelhos em calha DIN e os condutores L, N, PE e DC +/−. Desenha o Q.G.E. (ou o quadro FV / quadro de protecção), o inversor com as portas GRID, BACKUP, BAT e PV, a caixa DC (quando há aparelhos fora do inversor), a bateria com FB, o quadro prioritário (S6), o lado BACKUP do Q.G.E. (S5b), a saída BACKUP do quadro de protecção (S5), a caixa de backup (S7), o comutador I-0-II com bypass, o contactor N-PE opcional, o contador de produção, o medidor e a rede de terras. Segue a ligação (S1, S2, S5, S5b, S6, S7), o inversor, a bateria e os elementos do separador 2. Botão «Exportar PDF» em A3 (desenho + notas).
+- Separador 2, nova opção «Q.G.E. (S2, S6, S7): onde fica o diferencial do inversor»: *300 mA S próprio, antes do dif. geral* (como até aqui) ou *Q.G.E. remodelado* (interruptor diferencial geral 300 mA S tipo A, electromecânico e alimentável pelos dois lados, como corte geral; grupos de 30 mA da casa e disjuntor do inversor a jusante, sem diferencial próprio). Em automático usa a remodelada quando o Q.G.E. já tem geral de 300 mA S. O unifilar, o quadro AC, a lista de material, os avisos e a memória descritiva seguem a opção.
+- `makePdf(canvases, a3)` aceita páginas A3.
+Antes: versoes/v-2026-11-10e (v42).

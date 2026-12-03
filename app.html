@@ -120,6 +120,7 @@ details summary{cursor:pointer;color:var(--muted);font-weight:500}
     <div class="tabs" role="tablist">
       <button id="tab-pv" role="tab" aria-selected="false">1 · Fotovoltaico</button>
       <button id="tab-sys" role="tab" aria-selected="false">2 · Unifilar e protecções</button>
+      <button id="tab-qd" role="tab" aria-selected="false">2b · Ligações quadro</button>
       <button id="tab-prod" role="tab" aria-selected="false">3 · Produção e poupança</button>
       <button id="tab-doc" role="tab" aria-selected="false">4 · Processo DGEG</button>
       <button id="tab-calc" role="tab" aria-selected="true">Canalizações</button>
@@ -377,7 +378,7 @@ document.addEventListener("click",e=>{
     else{e.target.dataset.confirm=1; e.target.textContent="Confirmar apagar"; setTimeout(()=>{if(e.target.isConnected){delete e.target.dataset.confirm;e.target.textContent="Apagar"}},3000)} return}
   if(e.target.id==="b-auto"){const c=cur(); const m=autoSize(c); c.ex=false; render(); $("#automsg").innerHTML=m?`<div class="msg">${m}</div>`:`<p class="note" style="color:var(--ok)">Dimensionado: In ${c.In} A, S ${fS(c.S)} mm².</p>`; return}
   if(e.target.id==="b-copy"){copyTable(); return}
-  if(["tab-calc","tab-pv","tab-sys","tab-prod","tab-doc","tab-ref"].includes(e.target.id)){showTab(e.target.id.slice(4)); return}
+  if(["tab-calc","tab-pv","tab-sys","tab-qd","tab-prod","tab-doc","tab-ref"].includes(e.target.id)){showTab(e.target.id.slice(4)); return}
 });
 $("#g-qd").value=state.qd; $("#g-du").value=state.du; $("#g-mode").value=state.mode;
 $("#g-qd").addEventListener("input",e=>{state.qd=e.target.value;save()});
@@ -387,10 +388,11 @@ $("#g-mode").addEventListener("change",e=>{state.mode=e.target.value;upd()});
 const HEAD={calc:["Cálculo de Canalizações","Dimensionamento de cabos alimentadores segundo as RTIEBT: corrente de serviço, corrente admissível, protecção contra sobrecargas e queda de tensão. As mesmas regras e tabelas da folha <span class=\"mono\">Calculo_Canaliz.xls</span>."],
   pv:["Dimensionamento Fotovoltaico","Indique a potência e o local. A app procura a melhor combinação de painéis e inversores, verifica Voc, Vmpp, Isc e Impp contra os limites do inversor às temperaturas do local e mostra cada passo do cálculo."],
   sys:["Unifilar e Protecções","Esquema unifilar da configuração escolhida no separador Fotovoltaico, com cabos DC e AC, fusíveis, seccionador, disjuntor, diferencial e descarregadores de sobretensões, segundo as RTIEBT e a IEC 60364-7-712. Cada valor mostra como foi calculado."],
+  qd:["Ligações dos Quadros","Vista física dos quadros para a montagem: aparelhos em calha DIN e condutores L, N, PE e DC +/− entre o Q.G.E., o inversor, a bateria, a caixa DC e o quadro prioritário, conforme a ligação e os elementos escolhidos no separador 2. Sai em PDF A3 para levar para a obra."],
   prod:["Produção e Poupança","Produção mensal para a orientação e a inclinação do telhado, autoconsumo face ao perfil de consumo, dimensionamento da bateria e retorno do investimento. Pode importar o ficheiro do PVGIS e o diagrama de consumos da E-REDES."],
   doc:["Processo DGEG","Memória descritiva, termo de responsabilidade e dados para o portal do autoconsumo, gerados a partir dos cálculos dos outros separadores. Saem em Word, para editar, e em PDF, junto com o unifilar, os quadros e a lista de material."],
   ref:["Tabelas de Referência","Correntes admissíveis, aparelhos de protecção, secções e coeficientes usados nos cálculos."]};
-function showTab(k){["calc","pv","sys","prod","doc","ref"].forEach(x=>{$("#view-"+x).hidden=x!==k; $("#tab-"+x).setAttribute("aria-selected",x===k)}); if(k==="sys"&&typeof sysRender==="function") sysRender(); if(k==="prod"&&typeof prRender==="function") prRender(); if(k==="doc"&&typeof docRender==="function") docRender(); $("header h1").textContent=HEAD[k][0]; $("header p").innerHTML=HEAD[k][1]; try{localStorage.setItem("tab",k)}catch(e){}}
+function showTab(k){["calc","pv","sys","qd","prod","doc","ref"].forEach(x=>{$("#view-"+x).hidden=x!==k; $("#tab-"+x).setAttribute("aria-selected",x===k)}); if(k==="sys"&&typeof sysRender==="function") sysRender(); if(k==="prod"&&typeof prRender==="function") prRender(); if(k==="doc"&&typeof docRender==="function") docRender(); $("header h1").textContent=HEAD[k][0]; $("header p").innerHTML=HEAD[k][1]; try{localStorage.setItem("tab",k)}catch(e){}}
 function toast(t){const el=$("#toast"); el.textContent=t; el.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>el.hidden=true,2200)}
 function copyTable(){
   const h=["N.º","Descrição","Pot. (kW)","cos φ","Tensão (V)","Ib (A)","Prot.","In (A)","Cabo","Mét. ref.","Iz (A)","F.c.","I'z (A)","I2 (A)","1,45 I'z","L (m)","ΔU (V)","ΔU (%)","Ib≤In≤I'z","I2≤1,45I'z"];
