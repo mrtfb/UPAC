@@ -2006,6 +2006,756 @@
   "ficha": "Solis_S6-EH1P(3-10)K-L-PLUS(21A).pdf"
  },
  {
+  "brand": "Solis",
+  "model": "S6-EH3P8K02-NV-YD-L",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 8,
+  "pdc_max_kw": 12.8,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 550,
+  "mppt": 2,
+  "strings_per_mppt": [
+   1,
+   2
+  ],
+  "imax_mppt": [
+   20,
+   40
+  ],
+  "isc_mppt": [
+   30,
+   50
+  ],
+  "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
+  "source": "",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 180 A, 2 portas de bateria. MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (12,8 kW); campo recomendado até 16 kWp.",
+  "iac_max": 12.2,
+  "ibk_max": 50,
+  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P10K02-NV-YD-L",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 10,
+  "pdc_max_kw": 16,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 550,
+  "mppt": 2,
+  "strings_per_mppt": [
+   1,
+   2
+  ],
+  "imax_mppt": [
+   20,
+   40
+  ],
+  "isc_mppt": [
+   30,
+   50
+  ],
+  "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
+  "source": "",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 220 A, 2 portas de bateria. MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (16 kW); campo recomendado até 20 kWp.",
+  "iac_max": 15.2,
+  "ibk_max": 50,
+  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P12K02-NV-YD-L",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 12,
+  "pdc_max_kw": 19.2,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 550,
+  "mppt": 2,
+  "strings_per_mppt": [
+   1,
+   2
+  ],
+  "imax_mppt": [
+   20,
+   40
+  ],
+  "isc_mppt": [
+   30,
+   50
+  ],
+  "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
+  "source": "",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 250 A, 2 portas de bateria. MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (19,2 kW); campo recomendado até 24 kWp.",
+  "iac_max": 18.2,
+  "ibk_max": 50,
+  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P15K02-NV-YD-L",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 15,
+  "pdc_max_kw": 24,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 550,
+  "mppt": 2,
+  "strings_per_mppt": [
+   2,
+   2
+  ],
+  "imax_mppt": [
+   40,
+   40
+  ],
+  "isc_mppt": [
+   50,
+   50
+  ],
+  "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
+  "source": "",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 290 A, 2 portas de bateria. 40 A / 50 A por MPPT, 2 entradas por MPPT. Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (24 kW); campo recomendado até 30 kWp.",
+  "iac_max": 22.8,
+  "ibk_max": 50,
+  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P18K02-NV-YD-L",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 18,
+  "pdc_max_kw": 28.8,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 550,
+  "mppt": 2,
+  "strings_per_mppt": [
+   2,
+   2
+  ],
+  "imax_mppt": [
+   42,
+   42
+  ],
+  "isc_mppt": [
+   50,
+   50
+  ],
+  "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
+  "source": "",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 320 A, 2 portas de bateria. 42 A / 50 A por MPPT, 2 entradas por MPPT. Corrente de passagem (bypass) 50 A; carga máx. por fase 40 % da nominal. P DC = potência FV máx. utilizável (28,8 kW); campo recomendado até 36 kWp.",
+  "iac_max": 27.3,
+  "ibk_max": 50,
+  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P5K-H-EU",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 5,
+  "pdc_max_kw": 8,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 3,
+  "strings_per_mppt": [
+   1,
+   1,
+   1
+  ],
+  "imax_mppt": [
+   16,
+   16,
+   16
+  ],
+  "isc_mppt": [
+   24,
+   24,
+   24
+  ],
+  "battery": "HV 120–600 V (Li-ion)",
+  "source": "",
+  "note": "3 MPPT, 16 A / 24 A por MPPT, 1 entrada por MPPT. Carga máx. por fase 50 % da nominal. A ficha não indica corrente de passagem: usei a corrente máx. de entrada AC (11,4 A). P DC = potência FV máx. utilizável (8 kW); campo recomendado até 10 kWp. Na lista DGEG surge como S6-EH3P5k-H-EU.",
+  "iac_max": 7.6,
+  "ibk_max": 11.4,
+  "iac_src": "ficha S6-EH3P(5-10)K-H-EU (corrente máx. a 380 V; backup = corrente máx. de entrada AC)",
+  "ficha": "Solis_S6-EH3P(5-10)K-H-EU_GER.pdf",
+  "dgeg": "S6-EH3P5k-H-EU"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P6K-H-EU",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 6,
+  "pdc_max_kw": 9.6,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 3,
+  "strings_per_mppt": [
+   1,
+   1,
+   1
+  ],
+  "imax_mppt": [
+   16,
+   16,
+   16
+  ],
+  "isc_mppt": [
+   24,
+   24,
+   24
+  ],
+  "battery": "HV 120–600 V (Li-ion)",
+  "source": "",
+  "note": "3 MPPT, 16 A / 24 A por MPPT, 1 entrada por MPPT. Carga máx. por fase 50 % da nominal. A ficha não indica corrente de passagem: usei a corrente máx. de entrada AC (13,6 A). P DC = potência FV máx. utilizável (9,6 kW); campo recomendado até 12 kWp. Na lista DGEG surge como S6-EH3P6k-H-EU.",
+  "iac_max": 9.1,
+  "ibk_max": 13.6,
+  "iac_src": "ficha S6-EH3P(5-10)K-H-EU (corrente máx. a 380 V; backup = corrente máx. de entrada AC)",
+  "ficha": "Solis_S6-EH3P(5-10)K-H-EU_GER.pdf",
+  "dgeg": "S6-EH3P6k-H-EU"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P8K-H-EU",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 8,
+  "pdc_max_kw": 12.8,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "imax_mppt": [
+   16,
+   16,
+   16,
+   16
+  ],
+  "isc_mppt": [
+   24,
+   24,
+   24,
+   24
+  ],
+  "battery": "HV 120–600 V (Li-ion)",
+  "source": "",
+  "note": "4 MPPT, 16 A / 24 A por MPPT, 1 entrada por MPPT. Carga máx. por fase 50 % da nominal. A ficha não indica corrente de passagem: usei a corrente máx. de entrada AC (18,2 A). P DC = potência FV máx. utilizável (12,8 kW); campo recomendado até 16 kWp. Na lista DGEG surge como S6-EH3P8k-H-EU.",
+  "iac_max": 12.2,
+  "ibk_max": 18.2,
+  "iac_src": "ficha S6-EH3P(5-10)K-H-EU (corrente máx. a 380 V; backup = corrente máx. de entrada AC)",
+  "ficha": "Solis_S6-EH3P(5-10)K-H-EU_GER.pdf",
+  "dgeg": "S6-EH3P8k-H-EU"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P10K-H-EU",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 10,
+  "pdc_max_kw": 16,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "imax_mppt": [
+   16,
+   16,
+   16,
+   16
+  ],
+  "isc_mppt": [
+   24,
+   24,
+   24,
+   24
+  ],
+  "battery": "HV 120–600 V (Li-ion)",
+  "source": "",
+  "note": "4 MPPT, 16 A / 24 A por MPPT, 1 entrada por MPPT. Carga máx. por fase 50 % da nominal. A ficha não indica corrente de passagem: usei a corrente máx. de entrada AC (22,7 A). P DC = potência FV máx. utilizável (16 kW); campo recomendado até 20 kWp. Na lista DGEG surge como S6-EH3P10k-H-EU.",
+  "iac_max": 15.2,
+  "ibk_max": 22.7,
+  "iac_src": "ficha S6-EH3P(5-10)K-H-EU (corrente máx. a 380 V; backup = corrente máx. de entrada AC)",
+  "ficha": "Solis_S6-EH3P(5-10)K-H-EU_GER.pdf",
+  "dgeg": "S6-EH3P10k-H-EU"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P12K-H",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 12,
+  "pdc_max_kw": 19.2,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "imax_mppt": [
+   20,
+   20,
+   20,
+   20
+  ],
+  "isc_mppt": [
+   30,
+   30,
+   30,
+   30
+  ],
+  "battery": "HV 120–800 V (Li-ion)",
+  "source": "",
+  "note": "4 MPPT, 20 A / 30 A por MPPT, 1 entrada por MPPT, máx. 9 kW por MPPT. Bateria até 50 A. A ficha não indica corrente de passagem: usei a corrente nominal de entrada AC (27,3 A). P DC = potência FV máx. utilizável (19,2 kW); campo recomendado até 24 kWp. Na lista DGEG surge como S6-EH3P12K-ND-H.",
+  "iac_max": 18.2,
+  "ibk_max": 27.3,
+  "iac_src": "ficha S6-EH3P(12-20)K-H PRT V1.4 (corrente máx. a 380 V; backup = corrente nominal de entrada AC)",
+  "ficha": "Solis_S6-EH3P(12-20)K-H_PRT_V1.4.pdf",
+  "dgeg": "S6-EH3P12K-ND-H"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P15K-H",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 15,
+  "pdc_max_kw": 24,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "imax_mppt": [
+   20,
+   20,
+   20,
+   20
+  ],
+  "isc_mppt": [
+   30,
+   30,
+   30,
+   30
+  ],
+  "battery": "HV 120–800 V (Li-ion)",
+  "source": "",
+  "note": "4 MPPT, 20 A / 30 A por MPPT, 1 entrada por MPPT, máx. 9 kW por MPPT. Bateria até 50 A. A ficha não indica corrente de passagem: usei a corrente nominal de entrada AC (34,2 A). P DC = potência FV máx. utilizável (24 kW); campo recomendado até 30 kWp. Na lista DGEG surge como S6-EH3P15K-ND-H.",
+  "iac_max": 22.8,
+  "ibk_max": 34.2,
+  "iac_src": "ficha S6-EH3P(12-20)K-H PRT V1.4 (corrente máx. a 380 V; backup = corrente nominal de entrada AC)",
+  "ficha": "Solis_S6-EH3P(12-20)K-H_PRT_V1.4.pdf",
+  "dgeg": "S6-EH3P15K-ND-H"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P20K-H",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 20,
+  "pdc_max_kw": 32,
+  "vdc_max": 1000,
+  "v_start": 160,
+  "mppt_min": 200,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "imax_mppt": [
+   20,
+   20,
+   20,
+   20
+  ],
+  "isc_mppt": [
+   30,
+   30,
+   30,
+   30
+  ],
+  "battery": "HV 120–800 V (Li-ion)",
+  "source": "",
+  "note": "4 MPPT, 20 A / 30 A por MPPT, 1 entrada por MPPT, máx. 9 kW por MPPT. Bateria até 50 A. A ficha não indica corrente de passagem: usei a corrente nominal de entrada AC (45,6 A). P DC = potência FV máx. utilizável (32 kW); campo recomendado até 40 kWp. Na lista DGEG surge como S6-EH3P20K-ND-H.",
+  "iac_max": 30.4,
+  "ibk_max": 45.6,
+  "iac_src": "ficha S6-EH3P(12-20)K-H PRT V1.4 (corrente máx. a 380 V; backup = corrente nominal de entrada AC)",
+  "ficha": "Solis_S6-EH3P(12-20)K-H_PRT_V1.4.pdf",
+  "dgeg": "S6-EH3P20K-ND-H"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P30K-H",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 30,
+  "pdc_max_kw": 60,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 3,
+  "strings_per_mppt": [
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   40,
+   40,
+   40
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "1.ª versão: 3 MPPT, 40 A / 60 A por MPPT, 2 entradas por MPPT. Bateria 2 × 70 A. Corrente de passagem (bypass) 91,2 A. A versão actual é a «21A». P DC = potência FV máx. utilizável (60 kW); campo recomendado até 60 kWp.",
+  "iac_max": 45.6,
+  "ibk_max": 91.2,
+  "iac_src": "ficha S6-EH3P(30-50)K-H PRT V1.8 (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-50)K-H_PRT_V1.8.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P40K-H",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 40,
+  "pdc_max_kw": 80,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   40,
+   40,
+   40,
+   40
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "1.ª versão: 4 MPPT, 40 A / 60 A por MPPT, 2 entradas por MPPT. Bateria 2 × 70 A. Corrente de passagem (bypass) 121,6 A. A versão actual é a «21A». P DC = potência FV máx. utilizável (80 kW); campo recomendado até 80 kWp.",
+  "iac_max": 60.8,
+  "ibk_max": 121.6,
+  "iac_src": "ficha S6-EH3P(30-50)K-H PRT V1.8 (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-50)K-H_PRT_V1.8.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P50K-H",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 50,
+  "pdc_max_kw": 96,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   40,
+   40,
+   40,
+   40
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "1.ª versão: 4 MPPT, 40 A / 60 A por MPPT, 2 entradas por MPPT. Bateria 2 × 70 A. Corrente de passagem (bypass) 152 A. A versão actual é a «21A». P DC = potência FV máx. utilizável (96 kW); campo recomendado até 100 kWp.",
+  "iac_max": 76.0,
+  "ibk_max": 152.0,
+  "iac_src": "ficha S6-EH3P(30-50)K-H PRT V1.8 (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-50)K-H_PRT_V1.8.pdf"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P30K-H(21A)",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 30,
+  "pdc_max_kw": 60,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 3,
+  "strings_per_mppt": [
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   42,
+   42,
+   42
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "versão «21A»: 3 MPPT, 42 A / 60 A por MPPT, 2 entradas por MPPT (21 A por string). Corrente de passagem (bypass) 91,2 A. P DC = potência FV máx. utilizável (60 kW); campo recomendado até 60 kWp. Na lista DGEG surge como S6-EH3P30K-H (21A).",
+  "iac_max": 45.6,
+  "ibk_max": 91.2,
+  "iac_src": "manual S6-EH3P(30-60)K-H(21A) EUR (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-60)K-H(21A)_manual_EUR_especificacoes.pdf",
+  "dgeg": "S6-EH3P30K-H (21A)"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P37.5K-H(21A)",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 37.5,
+  "pdc_max_kw": 75,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   42,
+   42,
+   42,
+   42
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "versão «21A»: 4 MPPT, 42 A / 60 A por MPPT, 2 entradas por MPPT (21 A por string). Corrente de passagem (bypass) 114 A. O manual dá-o só para 220/380 V. P DC = potência FV máx. utilizável (75 kW); campo recomendado até 75 kWp. Na lista DGEG surge como S6-EH3P37.5K-H (21A).",
+  "iac_max": 57.0,
+  "ibk_max": 114.0,
+  "iac_src": "manual S6-EH3P(30-60)K-H(21A) EUR (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-60)K-H(21A)_manual_EUR_especificacoes.pdf",
+  "dgeg": "S6-EH3P37.5K-H (21A)"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P40K-H(21A)",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 40,
+  "pdc_max_kw": 80,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   42,
+   42,
+   42,
+   42
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "versão «21A»: 4 MPPT, 42 A / 60 A por MPPT, 2 entradas por MPPT (21 A por string). Corrente de passagem (bypass) 121,6 A. P DC = potência FV máx. utilizável (80 kW); campo recomendado até 80 kWp. Na lista DGEG surge como S6-EH3P40K-H (21A).",
+  "iac_max": 60.8,
+  "ibk_max": 121.6,
+  "iac_src": "manual S6-EH3P(30-60)K-H(21A) EUR (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-60)K-H(21A)_manual_EUR_especificacoes.pdf",
+  "dgeg": "S6-EH3P40K-H (21A)"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P50K-H(21A)",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 50,
+  "pdc_max_kw": 100,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   42,
+   42,
+   42,
+   42
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "versão «21A»: 4 MPPT, 42 A / 60 A por MPPT, 2 entradas por MPPT (21 A por string). Corrente de passagem (bypass) 152 A. P DC = potência FV máx. utilizável (100 kW); campo recomendado até 100 kWp. Na lista DGEG surge como S6-EH3P50K-H (21A).",
+  "iac_max": 76.0,
+  "ibk_max": 152.0,
+  "iac_src": "manual S6-EH3P(30-60)K-H(21A) EUR (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-60)K-H(21A)_manual_EUR_especificacoes.pdf",
+  "dgeg": "S6-EH3P50K-H (21A)"
+ },
+ {
+  "brand": "Solis",
+  "model": "S6-EH3P60K-H(21A)",
+  "phases": 3,
+  "hybrid": true,
+  "pac_kw": 60,
+  "pdc_max_kw": 100,
+  "vdc_max": 1000,
+  "v_start": 180,
+  "mppt_min": 150,
+  "mppt_max": 850,
+  "v_nom": 600,
+  "mppt": 4,
+  "strings_per_mppt": [
+   2,
+   2,
+   2,
+   2
+  ],
+  "imax_mppt": [
+   42,
+   42,
+   42,
+   42
+  ],
+  "isc_mppt": [
+   60,
+   60,
+   60,
+   60
+  ],
+  "battery": "HV 150–800 V (Li-ion)",
+  "source": "",
+  "note": "versão «21A»: 4 MPPT, 42 A / 60 A por MPPT, 2 entradas por MPPT (21 A por string). Corrente de passagem (bypass) 152 A. P DC = potência FV máx. utilizável (100 kW); campo recomendado até 100 kWp. Na lista DGEG surge como S6-EH3P60K-H (21A).",
+  "iac_max": 91.2,
+  "ibk_max": 152.0,
+  "iac_src": "manual S6-EH3P(30-60)K-H(21A) EUR (corrente máx. a 380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_S6-EH3P(30-60)K-H(21A)_manual_EUR_especificacoes.pdf",
+  "dgeg": "S6-EH3P60K-H (21A)"
+ },
+ {
   "brand": "Huawei",
   "model": "SUN2000-2KTL-L1",
   "phases": 1,

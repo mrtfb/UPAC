@@ -41,6 +41,61 @@ for m,pac,pdc,arr,iac,ipass,spm,im,isc,dg in [('3K',3.0,4.8,6,13.7,35,1,21,24,'S
   if dg: e["dgeg"]=dg
   put(e,prev); prev=("Solis",e["model"])
 
+# --- Solis S6-EH3P trifásicos híbridos (fichas/manuais oficiais Solis, descarregados a 2026-12-08) ---------------
+# iac = corrente máx. de saída (o maior valor, a 380 V); ibk = corrente de passagem AC (bypass) ou, se a ficha não a der,
+# a corrente máx. de entrada AC do lado da rede.
+def eh3p(m,pac,pdc,arr,spm,im,isc,iac,ibk,bat,ficha,src,note,dg=None,vst=160,vmin=200,vnom=600):
+  n=len(spm)
+  e={"brand":"Solis","model":m,"phases":3,"hybrid":True,"pac_kw":pac,"pdc_max_kw":pdc,"vdc_max":1000,"v_start":vst,"mppt_min":vmin,"mppt_max":850,"v_nom":vnom,
+     "mppt":n,"strings_per_mppt":spm,"imax_mppt":im,"isc_mppt":isc,"battery":bat,"source":"",
+     "note":note+f" P DC = potência FV máx. utilizável ({pt(pdc)} kW); campo recomendado até {pt(arr)} kWp."+(f" Na lista DGEG surge como {dg}." if dg else ""),
+     "iac_max":iac,"ibk_max":ibk,"iac_src":src,"ficha":ficha}
+  if dg: e["dgeg"]=dg
+  return e
+prev=('Solis','S6-EH1P10K-L-PLUS')
+# S6-EH3P(5-18)K02-NV-YD-L: bateria de baixa tensão (48 V), manual EUR V1.3 (2026-08-20), cap. 8
+L='Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf'
+for k,pdc,arr,spm,im,isc,iac,ich in [(8,12.8,16,[1,2],[20,40],[30,50],12.2,180),(10,16,20,[1,2],[20,40],[30,50],15.2,220),(12,19.2,24,[1,2],[20,40],[30,50],18.2,250),
+                                     (15,24,30,[2,2],[40,40],[50,50],22.8,290),(18,28.8,36,[2,2],[42,42],[50,50],27.3,320)]:
+  e=eh3p(f"S6-EH3P{k}K02-NV-YD-L",k,pdc,arr,spm,im,isc,iac,50,"LV 40–60 V (Li-ion / chumbo-ácido)",L,
+         "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+         (f"bateria de baixa tensão (48 V), carga/descarga até {ich} A, 2 portas de bateria. "+
+          ("MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). " if spm==[1,2] else f"{im[0]} A / {isc[0]} A por MPPT, 2 entradas por MPPT. ")+
+          f"Corrente de passagem (bypass) 50 A; carga máx. por fase {'40' if k==18 else '50'} % da nominal."),vnom=550)
+  put(e,prev); prev=("Solis",e["model"])
+# S6-EH3P(5-10)K-H-EU: alta tensão, ficha DE (Datenblatt) 5–10K-H-EU
+H5='Solis_S6-EH3P(5-10)K-H-EU_GER.pdf'
+for k,pdc,arr,n,iac,ibk in [(5,8,10,3,7.6,11.4),(6,9.6,12,3,9.1,13.6),(8,12.8,16,4,12.2,18.2),(10,16,20,4,15.2,22.7)]:
+  e=eh3p(f"S6-EH3P{k}K-H-EU",k,pdc,arr,[1]*n,[16]*n,[24]*n,iac,ibk,"HV 120–600 V (Li-ion)",H5,
+         "ficha S6-EH3P(5-10)K-H-EU (corrente máx. a 380 V; backup = corrente máx. de entrada AC)",
+         f"{n} MPPT, 16 A / 24 A por MPPT, 1 entrada por MPPT. Carga máx. por fase 50 % da nominal. A ficha não indica corrente de passagem: usei a corrente máx. de entrada AC ({pt(ibk)} A).",
+         dg=f"S6-EH3P{k}k-H-EU")
+  put(e,prev); prev=("Solis",e["model"])
+# S6-EH3P(12-20)K-H: alta tensão, ficha PRT V1.4 (2024-05). Na DGEG: S6-EH3P12K-ND-H (sem o «-ND» no nome comercial)
+H12='Solis_S6-EH3P(12-20)K-H_PRT_V1.4.pdf'
+for k,pdc,arr,iac,ibk in [(12,19.2,24,18.2,27.3),(15,24,30,22.8,34.2),(20,32,40,30.4,45.6)]:
+  e=eh3p(f"S6-EH3P{k}K-H",k,pdc,arr,[1]*4,[20]*4,[30]*4,iac,ibk,"HV 120–800 V (Li-ion)",H12,
+         "ficha S6-EH3P(12-20)K-H PRT V1.4 (corrente máx. a 380 V; backup = corrente nominal de entrada AC)",
+         f"4 MPPT, 20 A / 30 A por MPPT, 1 entrada por MPPT, máx. 9 kW por MPPT. Bateria até 50 A. A ficha não indica corrente de passagem: usei a corrente nominal de entrada AC ({pt(ibk)} A).",
+         dg=f"S6-EH3P{k}K-ND-H")
+  put(e,prev); prev=("Solis",e["model"])
+# S6-EH3P(30-50)K-H (1.ª versão, 40 A por MPPT): ficha PRT V1.8 (2024-09)
+H30='Solis_S6-EH3P(30-50)K-H_PRT_V1.8.pdf'
+for k,pdc,arr,n,iac,ibk in [(30,60,60,3,45.6,91.2),(40,80,80,4,60.8,121.6),(50,96,100,4,76.0,152.0)]:
+  e=eh3p(f"S6-EH3P{k}K-H",k,pdc,arr,[2]*n,[40]*n,[60]*n,iac,ibk,"HV 150–800 V (Li-ion)",H30,
+         "ficha S6-EH3P(30-50)K-H PRT V1.8 (corrente máx. a 380 V; backup = corrente de passagem AC)",
+         f"1.ª versão: {n} MPPT, 40 A / 60 A por MPPT, 2 entradas por MPPT. Bateria 2 × 70 A. Corrente de passagem (bypass) {pt(ibk)} A. A versão actual é a «21A».",
+         vst=180,vmin=150)
+  put(e,prev); prev=("Solis",e["model"])
+# S6-EH3P(30-60)K-H(21A): manual EUR V1.2 (2026-07), cap. de especificações
+H21='Solis_S6-EH3P(30-60)K-H(21A)_manual_EUR_especificacoes.pdf'
+for k,pdc,n,iac,ibk in [(30,60,3,45.6,91.2),(37.5,75,4,57.0,114.0),(40,80,4,60.8,121.6),(50,100,4,76.0,152.0),(60,100,4,91.2,152.0)]:
+  e=eh3p(f"S6-EH3P{pt(k).replace(',','.')}K-H(21A)",k,pdc,pdc,[2]*n,[42]*n,[60]*n,iac,ibk,"HV 150–800 V (Li-ion)",H21,
+         "manual S6-EH3P(30-60)K-H(21A) EUR (corrente máx. a 380 V; backup = corrente de passagem AC)",
+         f"versão «21A»: {n} MPPT, 42 A / 60 A por MPPT, 2 entradas por MPPT (21 A por string). Corrente de passagem (bypass) {pt(ibk)} A."+(" O manual dá-o só para 220/380 V." if k==37.5 else ""),
+         dg=f"S6-EH3P{pt(k).replace(',','.')}K-H (21A)",vst=180,vmin=150)
+  put(e,prev); prev=("Solis",e["model"])
+
 # --- estado dos dados: o que não está confirmado numa ficha do próprio modelo ------------------------------
 unc=re.compile(r'confirmar|distribuidor|família|estimad|revisão|revisões|conforme leitura|assumid|inferido|como o |de outro modelo',re.I)
 for i in inv:
