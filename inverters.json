@@ -2032,11 +2032,11 @@
   ],
   "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
   "source": "",
-  "note": "bateria de baixa tensão (48 V), carga/descarga até 180 A, 2 portas de bateria. MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (12,8 kW); campo recomendado até 16 kWp.",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 180 A, 2 portas de bateria. MPPT1 20 A / 30 A, MPPT2 40 A / 50 A, 3 entradas no total (1 + 2, pela corrente de cada MPPT). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (12,8 kW); campo recomendado até 16 kWp.",
   "iac_max": 12.2,
   "ibk_max": 50,
-  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
-  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+  "iac_src": "ficha S6-EH3P(8-18)K02-NV-YD-L PT (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_Datasheet_S6-EH3P(8-18)K02-NV-YD-L_PT.pdf"
  },
  {
   "brand": "Solis",
@@ -2065,11 +2065,11 @@
   ],
   "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
   "source": "",
-  "note": "bateria de baixa tensão (48 V), carga/descarga até 220 A, 2 portas de bateria. MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (16 kW); campo recomendado até 20 kWp.",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 220 A, 2 portas de bateria. MPPT1 20 A / 30 A, MPPT2 40 A / 50 A, 3 entradas no total (1 + 2, pela corrente de cada MPPT). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (16 kW); campo recomendado até 20 kWp.",
   "iac_max": 15.2,
   "ibk_max": 50,
-  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
-  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+  "iac_src": "ficha S6-EH3P(8-18)K02-NV-YD-L PT (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_Datasheet_S6-EH3P(8-18)K02-NV-YD-L_PT.pdf"
  },
  {
   "brand": "Solis",
@@ -2098,11 +2098,11 @@
   ],
   "battery": "LV 40–60 V (Li-ion / chumbo-ácido)",
   "source": "",
-  "note": "bateria de baixa tensão (48 V), carga/descarga até 250 A, 2 portas de bateria. MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (19,2 kW); campo recomendado até 24 kWp.",
+  "note": "bateria de baixa tensão (48 V), carga/descarga até 250 A, 2 portas de bateria. MPPT1 20 A / 30 A, MPPT2 40 A / 50 A, 3 entradas no total (1 + 2, pela corrente de cada MPPT). Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (19,2 kW); campo recomendado até 24 kWp.",
   "iac_max": 18.2,
   "ibk_max": 50,
-  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
-  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+  "iac_src": "ficha S6-EH3P(8-18)K02-NV-YD-L PT (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_Datasheet_S6-EH3P(8-18)K02-NV-YD-L_PT.pdf"
  },
  {
   "brand": "Solis",
@@ -2134,8 +2134,8 @@
   "note": "bateria de baixa tensão (48 V), carga/descarga até 290 A, 2 portas de bateria. 40 A / 50 A por MPPT, 2 entradas por MPPT. Corrente de passagem (bypass) 50 A; carga máx. por fase 50 % da nominal. P DC = potência FV máx. utilizável (24 kW); campo recomendado até 30 kWp.",
   "iac_max": 22.8,
   "ibk_max": 50,
-  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
-  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+  "iac_src": "ficha S6-EH3P(8-18)K02-NV-YD-L PT (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_Datasheet_S6-EH3P(8-18)K02-NV-YD-L_PT.pdf"
  },
  {
   "brand": "Solis",
@@ -2167,8 +2167,8 @@
   "note": "bateria de baixa tensão (48 V), carga/descarga até 320 A, 2 portas de bateria. 42 A / 50 A por MPPT, 2 entradas por MPPT. Corrente de passagem (bypass) 50 A; carga máx. por fase 40 % da nominal. P DC = potência FV máx. utilizável (28,8 kW); campo recomendado até 36 kWp.",
   "iac_max": 27.3,
   "ibk_max": 50,
-  "iac_src": "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
-  "ficha": "Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf"
+  "iac_src": "ficha S6-EH3P(8-18)K02-NV-YD-L PT (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+  "ficha": "Solis_Datasheet_S6-EH3P(8-18)K02-NV-YD-L_PT.pdf"
  },
  {
   "brand": "Solis",

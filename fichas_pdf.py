@@ -53,14 +53,14 @@ def eh3p(m,pac,pdc,arr,spm,im,isc,iac,ibk,bat,ficha,src,note,dg=None,vst=160,vmi
   if dg: e["dgeg"]=dg
   return e
 prev=('Solis','S6-EH1P10K-L-PLUS')
-# S6-EH3P(5-18)K02-NV-YD-L: bateria de baixa tensão (48 V), manual EUR V1.3 (2026-08-20), cap. 8
-L='Solis_S6-EH3P(5-18)K02-NV-YD-L_manual_EUR_V1.3_especificacoes.pdf'
+# S6-EH3P(8-18)K02-NV-YD-L: bateria de baixa tensão (48 V), ficha comercial PT (enviada pelo Fábio, 2026-12-08); igual ao manual EUR V1.3 nos dados FV/AC
+L='Solis_Datasheet_S6-EH3P(8-18)K02-NV-YD-L_PT.pdf'
 for k,pdc,arr,spm,im,isc,iac,ich in [(8,12.8,16,[1,2],[20,40],[30,50],12.2,180),(10,16,20,[1,2],[20,40],[30,50],15.2,220),(12,19.2,24,[1,2],[20,40],[30,50],18.2,250),
                                      (15,24,30,[2,2],[40,40],[50,50],22.8,290),(18,28.8,36,[2,2],[42,42],[50,50],27.3,320)]:
   e=eh3p(f"S6-EH3P{k}K02-NV-YD-L",k,pdc,arr,spm,im,isc,iac,50,"LV 40–60 V (Li-ion / chumbo-ácido)",L,
-         "manual S6-EH3P(5-18)K02-NV-YD-L EUR V1.3 (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
+         "ficha S6-EH3P(8-18)K02-NV-YD-L PT (corrente máx. a 220/380 V; backup = corrente de passagem AC)",
          (f"bateria de baixa tensão (48 V), carga/descarga até {ich} A, 2 portas de bateria. "+
-          ("MPPT1 20 A / 30 A (1 entrada), MPPT2 40 A / 50 A (2 entradas). " if spm==[1,2] else f"{im[0]} A / {isc[0]} A por MPPT, 2 entradas por MPPT. ")+
+          ("MPPT1 20 A / 30 A, MPPT2 40 A / 50 A, 3 entradas no total (1 + 2, pela corrente de cada MPPT). " if spm==[1,2] else f"{im[0]} A / {isc[0]} A por MPPT, 2 entradas por MPPT. ")+
           f"Corrente de passagem (bypass) 50 A; carga máx. por fase {'40' if k==18 else '50'} % da nominal."),vnom=550)
   put(e,prev); prev=("Solis",e["model"])
 # S6-EH3P(5-10)K-H-EU: alta tensão, ficha DE (Datenblatt) 5–10K-H-EU
