@@ -156,6 +156,18 @@ label.btn{display:inline-flex;align-items:center}
         <label class="f"><span>Estrutura de fixação</span><input id="doc-i-estr" placeholder="ex.: perfis de alumínio sobre ganchos de telha"></label>
         <label class="f"><span>N.º de série do(s) inversor(es)</span><input id="doc-i-serie"></label>
       </fieldset>
+      <fieldset id="doc-bat-fs"><h3>Armazenamento (bateria)</h3>
+        <p class="note" id="doc-bat-n">Entra na memória descritiva, no termo de responsabilidade e nos dados para o portal: pelo Decreto-Lei n.º 15/2022 a bateria faz parte da UPAC.</p>
+        <div class="grid" style="grid-template-columns:1fr 1fr">
+          <label class="f"><span>Marca</span><input id="doc-b-marca" placeholder="ex.: Solis"></label>
+          <label class="f"><span>Modelo</span><input id="doc-b-modelo" placeholder="ex.: IntelliHome 16 kWh"></label>
+          <label class="f"><span>Capacidade útil (kWh)</span><input id="doc-b-util" type="number" min="0" step="0.01" inputmode="decimal"><small id="doc-b-util-n">ficha técnica</small></label>
+          <label class="f"><span>Capacidade nominal (kWh)</span><input id="doc-b-nom" type="number" min="0" step="0.01" inputmode="decimal"><small id="doc-b-nom-n">vazio = separador 3</small></label>
+          <label class="f"><span>Tensão nominal (V)</span><input id="doc-b-v" type="number" min="0" step="0.1" inputmode="decimal"><small>ex.: 51,2 V (LV)</small></label>
+          <label class="f"><span>N.º de módulos</span><input id="doc-b-qtd" type="number" min="1" step="1" placeholder="1"></label>
+        </div>
+        <label class="f"><span>N.º de série da bateria</span><input id="doc-b-serie"></label>
+      </fieldset>
       <fieldset><h3>3 · Técnico responsável</h3>
         <p class="note">Fica guardado neste navegador e preenche os projectos novos.</p>
         <label class="f"><span>Nome</span><input id="doc-e-nome"></label>
@@ -575,12 +587,12 @@ document.addEventListener("click",e=>{
 /* ======================= Processo DGEG ======================= */
 const TEC_KEY="fv-tecnico";
 function docNew(d){ let tec={}; try{tec=JSON.parse(localStorage.getItem(TEC_KEY))||{}}catch(e){}
-  const z={t:{nome:"",nif:"",tel:"",email:"",morada:""},i:{morada:"",cp:"",local:"",freg:"",conc:"",cpe:"",pc:"",pl:"",tipo:"hab",gps:"",estr:"",serie:""},e:{nome:"",num:"",hab:"",ord:"",nif:"",tel:"",email:"",emp:"",alv:""},d:{local:"",data:"",obs:""},view:"md"};
-  d=d||{}; const r={...z,view:d.view||"md"}; for(const k of ["t","i","e","d"]) r[k]={...z[k],...(d[k]||{})};
+  const z={t:{nome:"",nif:"",tel:"",email:"",morada:""},i:{morada:"",cp:"",local:"",freg:"",conc:"",cpe:"",pc:"",pl:"",tipo:"hab",gps:"",estr:"",serie:""},e:{nome:"",num:"",hab:"",ord:"",nif:"",tel:"",email:"",emp:"",alv:""},d:{local:"",data:"",obs:""},b:{marca:"",modelo:"",util:"",nom:"",v:"",qtd:"",serie:""},view:"md"};
+  d=d||{}; const r={...z,view:d.view||"md"}; for(const k of ["t","i","e","d","b"]) r[k]={...z[k],...(d[k]||{})};
   if(!Object.values(r.e).some(Boolean)) r.e={...r.e,...tec}; return r; }
 let docS=docNew(); try{const s=JSON.parse(localStorage.getItem("doc-v1")); if(s) docS=docNew(s)}catch(e){}
 function docSave(tec=true){ try{localStorage.setItem("doc-v1",JSON.stringify(docS)); if(tec&&Object.values(docS.e).some(Boolean)) localStorage.setItem(TEC_KEY,JSON.stringify(docS.e))}catch(e){} }
-function docInit(){ for(const g of ["t","i","e","d"]) for(const k in docS[g]){ const el=$(`#doc-${g}-${k}`); if(el) el.value=docS[g][k]??""; } docRender(true); }
+function docInit(){ for(const g of ["t","i","e","d","b"]) for(const k in docS[g]){ const el=$(`#doc-${g}-${k}`); if(el) el.value=docS[g][k]??""; } docRender(true); }
 const nn=(v,d)=>v==null||v===""?d:v;
 const fx=(v,d=1)=>fmt(v,d);
 // dados reunidos para os documentos
@@ -594,7 +606,18 @@ function docData(){
   const morada=[ins.morada,[ins.cp,ins.local].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const Pl=+ins.pl>0?+ins.pl:Pinst;
   const date=docS.d.data?new Date(docS.d.data+"T12:00:00"):new Date();
-  return {E,R,P,e,inv,m,N,Pinst,Pl,regime,dm,dr,tit,ins,tec,morada,date,ph:inv.phases,bat:pv.bat&&inv.hybrid&&P&&P.cap>0};
+  const bat=batInfo(inv,P);
+  return {E,R,P,e,inv,m,N,Pinst,Pl,regime,dm,dr,tit,ins,tec,morada,date,ph:inv.phases,bat:!!bat,B:bat};
+}
+// bateria: dados do separador 3 (capacidade) e do Processo DGEG (marca, modelo, ficha)
+function batInfo(inv,P){
+  const b=docS.b, on=+pv.bat&&inv.hybrid; if(!on) return null;
+  const capP=P&&P.cap>0?P.cap:0, filled=!!(b.marca||b.modelo||+b.util>0||+b.nom>0);
+  if(!capP&&!filled) return null;
+  const nom=+b.nom>0?+b.nom:capP, util=+b.util>0?+b.util:(nom?nom*(+pr.dod||90)/100:0), qtd=Math.max(1,Math.round(+b.qtd||1));
+  const name=[b.marca,b.modelo].filter(Boolean).join(" "), vb=+b.v>0?+b.v:0, tp=vb?(vb<100?"baixa tensão (LV)":"alta tensão (HV)"):/^LV/i.test(inv.battery||"")?"baixa tensão (LV)":/^HV/i.test(inv.battery||"")?"alta tensão (HV)":"";
+  return {name,marca:b.marca,modelo:b.modelo,nom,util,utilFicha:+b.util>0,v:+b.v>0?+b.v:0,qtd,serie:b.serie,tp,pw:+pr.bpow>0?+pr.bpow:0,capP,
+    txt:`${name||"[marca e modelo da bateria]"}${qtd>1?" ("+qtd+" módulos)":""}`};
 }
 const TIPO={hab:"habitação",serv:"comércio e serviços",ind:"indústria",agr:"agrícola"};
 const pp=(n,a,b)=>n===1?a:b;
@@ -624,10 +647,10 @@ function mdBlocks(D){
   H1("4. Descrição geral da instalação");
   Pp(`O gerador fotovoltaico é constituído por ${e.n} módulos ${modName(m)} de ${m.pmax} W, montados ${({roof:"sobre a cobertura inclinada, de forma complanar",flat:"em cobertura plana, sobre estrutura inclinada",ground:"no solo, sobre estrutura aberta"})[pv.mount]}${ins.estr?" ("+ins.estr+")":""}, com inclinação de ${fx(tilt,0)}° e azimute de ${fx(az,0)}° (orientação ${orient(az)}), ocupando cerca de ${fx(e.area,0)} m². Os módulos ligam-se em ${dc.reduce((a,d)=>a+d.c.s,0)*N} ${pp(dc.reduce((a,d)=>a+d.c.s,0)*N,"fileira (string)","fileiras (strings)")} a ${N>1?N+" inversores":"um inversor"} ${invName(inv)}, ${ph==1?"monofásico, 230 V":"trifásico, 400 V"}, de ${fx(inv.pac_kw,2)} kW.`);
   const SD=syDoc(R);
-  Pp(`${SD.desc}${D.bat?` O sistema inclui armazenamento em bateria com ${fx(P.cap,1)} kWh de capacidade nominal (${fx(P.S.U,1)} kWh úteis), ligado ao inversor híbrido.`:""}`);
+  Pp(`${SD.desc}${D.bat?` O sistema inclui armazenamento em bateria ${D.B.txt}, com ${fx(D.B.util,2)} kWh de capacidade útil${D.B.nom?" ("+fx(D.B.nom,2)+" kWh nominais)":""}, acoplada ao inversor híbrido ${invName(inv)}.`:""}`);
   TB(["Característica","Valor"],[["Potência de pico do gerador",`${fx(e.kWp,2)} kWp`],["Potência instalada (inversores)",`${fx(Pinst,2)} kW`],["Potência de ligação",`${fx(Pl,2)} kW${inj?"":" (sem injeção na RESP)"}`],
     ["Módulos",`${e.n} × ${m.pmax} W`],["Inversores",`${N} × ${invName(inv)}`],["Rácio DC/AC",fx(e.ratio,2)],["Ligação",ph==1?"Monofásica, 230 V":"Trifásica, 3 × 400 V + N"],["Tipo de ligação",topoName(R).replace(/^S\d+b? · /,"")],
-    ...(D.bat?[["Armazenamento",`${fx(P.cap,1)} kWh nominais, ${fx(P.S.U,1)} kWh úteis${+pr.bpow>0?", "+fx(+pr.bpow,1)+" kW":""}${inv.battery?" · "+inv.battery:""}`]]:[]),...(S?[["Produção anual estimada",`${fk(S.T.pv)} kWh`]]:[]),["Regime",regime.t]],[45,55]);
+    ...(D.bat?[["Armazenamento",`${D.B.txt} · ${fx(D.B.util,2)} kWh úteis${D.B.v?", "+fx(D.B.v,1)+" V":""}`]]:[]),...(S?[["Produção anual estimada",`${fk(S.T.pv)} kWh`]]:[]),["Regime",regime.t]],[45,55]);
   H1("5. Gerador fotovoltaico");
   TB(["Módulo","Valor"],[["Fabricante e modelo",modName(m)],["Tecnologia",nn(m.cell,"—")],["Potência máxima (STC)",`${m.pmax} W`],["Voc / Isc",`${fx(m.voc,2)} V / ${fx(m.isc,2)} A`],["Vmpp / Impp",`${fx(m.vmpp,2)} V / ${fx(m.impp,2)} A`],
     ["Coeficientes de temperatura",`Voc ${fx(m.beta_voc,2)} %/°C · Isc ${fx(m.alpha_isc,3)} %/°C${m.gamma_pmax!=null?" · Pmáx "+fx(m.gamma_pmax,2)+" %/°C":""}`],["Tensão máxima do sistema",`${m.vsys_max||"—"} V`],
@@ -640,7 +663,11 @@ function mdBlocks(D){
     ["Corrente AC máxima (cálculo)",`${fx(R.iac,1)} A`],["Ligação",ph==1?"Monofásica":"Trifásica"],["Híbrido (bateria)",inv.hybrid?"Sim":"Não"],...(R.bk?[["Corrente máx. da saída de socorro",`${fx(R.ibk,1)} A`]]:[]),["N.º de série",nn(ins.serie,"(a indicar)")],
     ["Lista de equipamentos da DGEG (SERUP)",D.dm.lvl===2?`Consta${D.dr?": "+D.dr[0]+" "+D.dr[1]+", "+fkw(D.dr[2])+" kW":""}`:D.dm.lvl===1?"Consta a série anterior; juntar declaração de conformidade do fabricante":"Não consta; juntar certificado e declaração de conformidade"]],[45,55]);
   Pp(`A proteção de interface com a rede (subtensão e sobretensão, subfrequência e sobrefrequência, deteção de funcionamento em ilha) está integrada no inversor, conforme a EN 50549-1, com os ajustes exigidos pelo operador da rede de distribuição. O inversor dispõe de monitorização de isolamento DC e de corrente residual (IEC 62109-2).`);
-  if(D.bat){ H1("7. Sistema de armazenamento"); Pp(`Bateria com ${fx(P.cap,1)} kWh de capacidade nominal e ${fx(P.S.U,1)} kWh de capacidade útil (profundidade de descarga ${fx(+pr.dod,0)} %)${+pr.bpow>0?`, com potência de carga e descarga de ${fx(+pr.bpow,1)} kW`:""}, ligada ao barramento DC do inversor híbrido${inv.battery?" ("+inv.battery+")":""}. A bateria carrega apenas a partir da produção fotovoltaica. O cabo, a proteção e o seccionamento DC da bateria são os indicados pelo fabricante. Local de instalação ventilado, protegido do sol e de acordo com as instruções do fabricante.`); }
+  if(D.bat){ const b=D.B; H1("7. Sistema de armazenamento");
+    TB(["Bateria","Valor"],[["Fabricante e modelo",b.name||"(a indicar)"],["Quantidade",b.qtd>1?b.qtd+" módulos":"1"],["Capacidade útil",`${fx(b.util,2)} kWh${b.utilFicha?"":" (estimada: "+fx(+pr.dod,0)+" % da nominal; confirmar na ficha)"}`],
+      ["Capacidade nominal",b.nom?`${fx(b.nom,2)} kWh`:"—"],["Tensão nominal",b.v?`${fx(b.v,1)} V`:"(a indicar)"],...(b.tp?[["Tipo",`Bateria de ${b.tp}${inv.battery?" · gama do inversor: "+inv.battery.replace(/^(LV|HV)\s*/,""):""}`]]:[]),
+      ...(b.pw?[["Potência de carga e descarga",`${fx(b.pw,1)} kW`]]:[]),["Acoplamento",`DC, à entrada de bateria do inversor híbrido ${invName(inv)}`],["N.º de série",nn(b.serie,"(a indicar)")]],[45,55]);
+    Pp(`A bateria ${b.txt} integra a UPAC e liga-se à entrada de bateria (barramento DC) do inversor híbrido ${invName(inv)}, que faz a gestão da carga e da descarga; não tem ligação própria à instalação de utilização nem à RESP. A potência instalada da UPAC é a potência ativa nominal ${pp(N,"do inversor","dos inversores")} (${fx(Pinst,2)} kW), que limita também a potência entregue pela bateria. A bateria carrega a partir da produção fotovoltaica. O cabo, a proteção e o seccionamento DC da bateria são os indicados pelo fabricante. Local de instalação ventilado, protegido do sol e de acordo com as instruções do fabricante.`); }
   let k=D.bat?8:7;
   H1(`${k++}. Compatibilidade entre o gerador e o inversor`);
   TB(["Verificação","Cálculo","Resultado"],e.checks.map(c=>[c.t,c.d,c.ok?"Cumpre":c.soft?"Aviso":"Não cumpre"]),[40,44,16]);
@@ -661,13 +688,13 @@ function mdBlocks(D){
   if(S){ H1(`${k++}. Produção estimada e autoconsumo`);
     Pp(`${P.PV.src==="pvgis"?`Produção calculada a partir dos dados do PVGIS (Comissão Europeia) para o local, inclinação e azimute dos módulos (${pr.pvgis.net?"consulta em linha a "+pr.pvgis.net:"ficheiro "+pr.pvgis.name}).`:`Produção estimada para ${pvLocShort()} (${fx(pv.yld,0)} kWh/kWp·ano na inclinação ótima), corrigida para a inclinação de ${fx(tilt,0)}° e o azimute de ${fx(az,0)}°, com ${fx(+pr.loss,0)} % de perdas do sistema${+pr.shade?" e "+fx(+pr.shade,0)+" % de sombreamento":""}.`} O consumo da instalação ${P.LD.src==="eredes"?"vem do diagrama de carga da E-REDES":P.LD.src==="mon"?"vem das faturas mensais":"foi estimado em "+fk(S.T.load)+" kWh/ano, com um perfil horário típico"}.`);
     TB(["Mês","Produção (kWh)","Consumo (kWh)","Autoconsumo (kWh)",inj?"Injeção (kWh)":"Não aproveitada (kWh)"],[...S.M.map((r,i)=>[MNAME[i],fk(r.pv),fk(r.load),fk(r.dir+r.dis),fk(inj?r.exp:r.cut)]),["Total",fk(S.T.pv),fk(S.T.load),fk(S.T.self),fk(inj?S.T.exp:S.T.cut)]],[16,21,21,21,21]);
-    Pp(`Autoconsumo de ${fx(S.T.scr*100,0)} % da produção e auto-suficiência de ${fx(S.T.ssr*100,0)} % do consumo${D.bat?`, com bateria de ${fx(P.cap,1)} kWh`:""}.`); }
+    Pp(`Autoconsumo de ${fx(S.T.scr*100,0)} % da produção e auto-suficiência de ${fx(S.T.ssr*100,0)} % do consumo${D.bat?`, com bateria de ${fx(D.B.util,2)} kWh úteis`:""}.`); }
   H1(`${k++}. Exploração e manutenção`);
   UL(["Inspeção visual anual dos módulos, estruturas, cabos e ligações; limpeza dos módulos quando necessário.","Verificação periódica do aperto dos bornes, dos descarregadores de sobretensões e do funcionamento do diferencial (botão de teste).",
     "Medição da resistência de terra e da resistência de isolamento do gerador nas verificações periódicas.","Antes de qualquer intervenção, abrir o disjuntor AC e o seccionador DC, e cobrir os módulos se for necessário trabalhar em partes ativas DC."]);
   if(docS.d.obs) { H1(`${k++}. Observações`); Pp(docS.d.obs); }
   H1(`${k++}. Peças desenhadas e anexos`);
-  UL([...SD.sheets.map(x=>x==="Esquema unifilar"?"Esquema unifilar da instalação":x),`Ficha técnica do módulo ${modName(m)}`,`Ficha técnica e declaração de conformidade do inversor ${invName(inv)} (EN 50549-1)`,"Termo de responsabilidade do técnico responsável"]);
+  UL([...SD.sheets.map(x=>x==="Esquema unifilar"?"Esquema unifilar da instalação":x),`Ficha técnica do módulo ${modName(m)}`,`Ficha técnica e declaração de conformidade do inversor ${invName(inv)} (EN 50549-1)`,D.bat&&`Ficha técnica da bateria ${D.B.name||""}`.trim(),"Termo de responsabilidade do técnico responsável"]);
   B.push({t:"p",s:`A instalação foi projetada de acordo com as RTIEBT e as normas referidas, e os valores apresentados resultam dos cálculos de dimensionamento juntos.`});
   B.push({t:"sign",place:nn(docS.d.local,ins.local||ins.conc||""),date:dPT(D.date),who:tec.nome,role:"O técnico responsável",num:tec.num});
   return B;
@@ -679,10 +706,12 @@ function trBlocks(D){
   B.push({t:"p",s:`${nn(tec.nome,"[nome do técnico]")}, ${nn(tec.hab,"[habilitação]")}, ${tec.nif?"NIF "+tec.nif+", ":""}inscrito na Direção-Geral de Energia e Geologia (DGEG) com o n.º ${nn(tec.num,"[n.º de inscrição]")}${tec.ord?", "+tec.ord:""}${tec.emp?", ao serviço de "+tec.emp:""}, declara, sob compromisso de honra, para os efeitos do Decreto-Lei n.º 15/2022, de 14 de janeiro, na redação em vigor, que é o técnico responsável pelo projeto e pela execução da unidade de produção para autoconsumo (UPAC) abaixo identificada, sujeita a ${regime.t}.`});
   B.push({t:"table",h:["Elemento","Dados"],r:[["Titular",nn(tit.nome,"—")+(tit.nif?" · NIF "+tit.nif:"")],["Local da instalação",morada||"—"],["CPE",nn(ins.cpe,"—")],["Tecnologia","Solar fotovoltaica"],
     ["Potência instalada",`${fx(Pinst,2)} kW`],["Potência de pico",`${fx(e.kWp,2)} kWp`],["Potência de ligação",`${fx(Pl,2)} kW`],["Injeção na RESP",pr.inj==="zero"?"Não (injeção zero)":"Sim, venda do excedente"],
-    ["Inversor(es)",`${N} × ${invName(inv)}${ins.serie?" · n.º de série "+ins.serie:""}`],["Módulos",`${e.n} × ${modName(e.m||D.m)}`]],w:[34,66]});
+    ["Inversor(es)",`${N} × ${invName(inv)}${D.bat?" (híbrido)":""}${ins.serie?" · n.º de série "+ins.serie:""}`],["Módulos",`${e.n} × ${modName(e.m||D.m)}`],
+    ...(D.bat?[["Armazenamento (bateria)",`${D.B.txt} · ${fx(D.B.util,2)} kWh úteis${D.B.nom&&Math.abs(D.B.nom-D.B.util)>0.005?" ("+fx(D.B.nom,2)+" kWh nominais)":""} · tensão nominal ${D.B.v?fx(D.B.v,1)+" V":"[a indicar]"} · acoplada ao inversor híbrido${D.B.serie?" · n.º de série "+D.B.serie:""}`]]:[])],w:[34,66]});
   B.push({t:"p",s:"Declara ainda que:"});
   B.push({t:"ul",a:["a instalação foi projetada e executada de acordo com as Regras Técnicas das Instalações Elétricas de Baixa Tensão (Portaria n.º 949-A/2006, de 11 de setembro), em particular a secção 712, e com as normas aplicáveis;",
     "os equipamentos utilizados cumprem os requisitos legais e normativos aplicáveis, nomeadamente a EN 50549-1 no que se refere ao inversor, e as respetivas declarações de conformidade estão disponíveis;",
+    ...(D.bat?[`o sistema de armazenamento identificado faz parte da UPAC, está ligado à entrada de bateria do inversor híbrido ${invName(inv)} e foi instalado de acordo com as instruções do fabricante;`]:[]),
     "a instalação dispõe das proteções contra contactos indiretos, sobreintensidades e sobretensões descritas na memória descritiva, e foi ensaiada antes da entrada em serviço;",
     "os elementos constantes da comunicação e da documentação que a acompanha correspondem à instalação executada."]});
   B.push({t:"sign",place:nn(docS.d.local,ins.local||ins.conc||""),date:dPT(D.date),who:tec.nome,role:"O técnico responsável",num:tec.num});
@@ -692,20 +721,24 @@ function fdRows(D){ const {e,inv,N,m,Pinst,Pl,regime,tit,ins,tec}=D;
   return [["Regime",regime.t],["CPE",ins.cpe],["Titular",tit.nome],["NIF do titular",tit.nif],["Morada da instalação",D.morada],["Concelho",ins.conc],["Freguesia",ins.freg],["Coordenadas",ins.gps],
     ["Tecnologia","Solar fotovoltaica"],["Potência instalada (kW)",fx(Pinst,2)],["Potência de pico (kWp)",fx(e.kWp,2)],["Potência de ligação (kW)",fx(Pl,2)],["Injeção na RESP",pr.inj==="zero"?"Não":"Sim"],["Contador de produção (totalizador)",D.R.cpNeed?"Sim, obrigatório (> 4 kW)":D.R.cprod?"Sim (opcional)":"Não (≤ 4 kW)"],
     ["Marca do inversor",inv.brand],["Modelo do inversor",D.dr?D.dr[1]:inv.model],["N.º de inversores",String(N)],["N.º de série do inversor",ins.serie],["Marca dos módulos",m.brand],["Modelo dos módulos",m.model],["N.º de módulos",String(e.n)],["Potência do módulo (W)",String(m.pmax)],
-    ...(D.bat?[["Armazenamento (kWh)",fx(D.P.cap,1)]]:[]),["Produção anual estimada (kWh)",D.P?fk(D.P.S.T.pv):""],["Técnico responsável",tec.nome],["N.º de inscrição DGEG",tec.num],["Entidade instaladora",tec.emp]]; }
+    ...(D.bat?[["Armazenamento","Sim, bateria acoplada ao inversor híbrido"],["Marca da bateria",D.B.marca],["Modelo da bateria",D.B.modelo],["N.º de módulos da bateria",String(D.B.qtd)],["Capacidade útil da bateria (kWh)",fx(D.B.util,2)],["Capacidade nominal da bateria (kWh)",D.B.nom?fx(D.B.nom,2):""],["Tensão nominal da bateria (V)",D.B.v?fx(D.B.v,1):""],["N.º de série da bateria",D.B.serie]]:[]),["Produção anual estimada (kWh)",D.P?fk(D.P.S.T.pv):""],["Técnico responsável",tec.nome],["N.º de inscrição DGEG",tec.num],["Entidade instaladora",tec.emp]]; }
 function blocksHtml(B){ return B.map(b=>b.t==="title"?`<h1>${esc(b.s)}</h1>`:b.t==="sub"?`<p class="sub">${esc(b.s).replace(/\n/g,"<br>")}</p>`:b.t==="h1"?`<h2>${esc(b.s)}</h2>`:b.t==="h2"?`<h3>${esc(b.s)}</h3>`:b.t==="p"?`<p>${esc(b.s)}</p>`:
   b.t==="ul"?`<ul>${b.a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:b.t==="table"?`<table><thead><tr>${b.h.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${b.r.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table>`:
   b.t==="sign"?`<p style="margin-top:18px">${esc(b.place?b.place+", ":"")}${esc(b.date)}</p><p style="margin-top:28px">${esc(b.role)}</p><p style="margin-top:30px;border-top:1px solid var(--muted);width:260px;padding-top:4px">${esc(b.who||"")}${b.num?" · DGEG n.º "+esc(b.num):""}</p>`:"").join(""); }
 function docRender(force){
   if(!force&&$("#view-doc").hidden) return;
-  const D=docData();
+  const D=docData(), bfs=$("#doc-bat-fs"), bOn=!!(D&&+pv.bat&&D.inv.hybrid); if(bfs) bfs.style.display=bOn?"":"none";
+  if(bOn){ const cp=D.P&&D.P.cap>0?D.P.cap:0; $("#doc-b-nom").placeholder=cp?fx(cp,2).replace(",","."):""; $("#doc-b-nom-n").textContent=+docS.b.nom>0?"valor seu":cp?"vazio = "+fx(cp,2)+" kWh (separador 3)":"ficha técnica";
+    $("#doc-b-util-n").textContent=+docS.b.util>0?"ficha técnica":D.bat?"vazio = "+fx(D.B.util,2)+" kWh (estimado)":"ficha técnica"; }
   if(!D){ $("#doc-prev").innerHTML=`<div class="msg">Escolha primeiro uma combinação no separador Fotovoltaico.</div>`; $("#doc-list").innerHTML=""; $("#doc-kpi").innerHTML=""; return; }
   $("#doc-cfg").innerHTML=`<strong>${fx(D.e.kWp,2)} kWp · ${fx(D.Pinst,2)} kW</strong> · ${D.N>1?D.N+" × ":""}${esc(invName(D.inv))}. Os cálculos vêm dos separadores 1 a 3.`;
   $("#doc-i-pl").placeholder=fx(D.Pinst,2).replace(",","."); $("#doc-i-pl-n").textContent=+D.ins.pl>0?"valor seu":"vazio = potência instalada";
   const kv=(k,v,s)=>`<div class="kv"><div class="k">${k}</div><div class="v" style="font-size:16px;font-family:var(--f-body);font-weight:600">${v}</div><div class="s">${s}</div></div>`;
   $("#doc-kpi").innerHTML=kv("Regime",D.regime.k==="mcp"?"Comunicação prévia":D.regime.k==="reg"?"Registo prévio":"Licença",D.regime.d)+kv("Potência instalada",fx(D.Pinst,2)+" kW",`${fx(D.e.kWp,2)} kWp · ligação ${fx(D.Pl,2)} kW`)+kv("Inversor na lista DGEG",D.dm.lvl===2?"Sim":D.dm.lvl===1?"Só a série":"Não",D.dm.lvl===2?"bolsa de equipamentos do SERUP":"juntar declaração de conformidade");
-  const miss=[!D.ins.cpe&&"CPE",!D.tit.nome&&"nome do titular",!D.tit.nif&&"NIF do titular",!D.ins.morada&&"morada da instalação",!D.tec.nome&&"nome do técnico",!D.tec.num&&"n.º de inscrição DGEG",!D.ins.serie&&"n.º de série do inversor"].filter(Boolean);
+  const miss=[!D.ins.cpe&&"CPE",!D.tit.nome&&"nome do titular",!D.tit.nif&&"NIF do titular",!D.ins.morada&&"morada da instalação",!D.tec.nome&&"nome do técnico",!D.tec.num&&"n.º de inscrição DGEG",!D.ins.serie&&"n.º de série do inversor",D.bat&&!D.B.name&&"marca e modelo da bateria",D.bat&&!D.B.v&&"tensão nominal da bateria",D.bat&&!D.B.utilFicha&&"capacidade útil da bateria (ficha)"].filter(Boolean);
   const w=[]; if(miss.length) w.push(`Falta preencher: ${miss.join(", ")}. Os documentos saem com o campo em branco.`);
+  if(+pv.bat&&D.inv.hybrid&&!D.bat) w.push("Com bateria no separador Fotovoltaico, mas sem capacidade no separador 3 nem dados da bateria aqui: a bateria não entra nos documentos. Preencha o quadro «Armazenamento (bateria)».");
+  if(D.bat&&D.B.capP&&+docS.b.nom>0&&Math.abs(D.B.capP-+docS.b.nom)>0.05) w.push(`A capacidade nominal da bateria aqui (${fx(+docS.b.nom,2)} kWh) é diferente da usada na simulação do separador 3 (${fx(D.B.capP,2)} kWh). Os documentos usam ${fx(+docS.b.nom,2)} kWh.`);
   if(+D.ins.pc>0&&D.Pl>+D.ins.pc) w.push(`A potência de ligação (${fx(D.Pl,2)} kW) é maior que a potência contratada (${fx(+D.ins.pc,2)} kVA). Confirme o limite aplicável à instalação de utilização.`);
   if(D.e.hard) w.push(`A configuração tem ${D.e.hard} verificação${D.e.hard>1?"ões":""} que não cumpre${D.e.hard>1?"m":""} (separador Fotovoltaico). Corrija antes de submeter.`);
   if(D.R.iacSrc==="est") w.push(`A corrente AC máxima do inversor é estimada (${fx(D.R.est,1)} A). Confirme-a na ficha (separador Unifilar e protecções) antes de submeter: decide o disjuntor e o cabo.`);
@@ -719,13 +752,14 @@ function docRender(force){
     ["Esquema unifilar",st(true,"Gerado"),"No PDF do processo, com os quadros DC e AC."],["Lista de material e resumo do dimensionamento",st(true,"Gerados"),"No PDF do processo."],
     ["Ficha técnica do módulo",D.m.source?st(true,"Link"):st(null,"Juntar"),D.m.source?`<a href="${esc(D.m.source)}" target="_blank" rel="noopener">ficha do fabricante</a>`:""],
     ["Ficha técnica e certificado do inversor",D.inv.source?st(true,"Link"):st(null,"Juntar"),(D.inv.source?`<a href="${esc(D.inv.source)}" target="_blank" rel="noopener">ficha do fabricante</a>. `:"")+(D.dm.lvl===2?"Consta da lista SERUP.":"Juntar certificado EN 50549-1 e declaração de conformidade.")],
+    ...(D.bat?[["Ficha técnica da bateria",st(null,"Juntar"),`${esc(D.B.name||"Indique marca e modelo")}: capacidade útil, tensão nominal e compatibilidade com o inversor.`]]:[]),
     ["Planta de localização / implantação",st(null,"Juntar"),"Não é gerada pela app."],["Autorização do proprietário",st(null,"Se aplicável"),"Quando o titular não é o proprietário do imóvel."],
     ...(D.regime.k!=="mcp"?[["Relatório de inspecção e certificado de exploração",st(null,"Depois"),"Acima de 30 kW, após a inspecção."]]:[])].map(r=>`<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td class="note">${r[2]}</td></tr>`).join("");
   document.querySelectorAll("#doc-view button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===docS.view));
   if(docS.view==="fd") $("#doc-prev").innerHTML=`<p class="sub">Valores para preencher o formulário do portal do autoconsumo. Toque em Copiar ao lado de cada um.</p><table><tbody>${fdRows(D).map((r,i)=>`<tr><td>${esc(r[0])}</td><td class="mono">${esc(r[1]||"—")}</td><td>${r[1]?`<button class="btn cp" data-cp="${i}">Copiar</button>`:""}</td></tr>`).join("")}</tbody></table>`;
   else $("#doc-prev").innerHTML=blocksHtml(docS.view==="tr"?trBlocks(D):mdBlocks(D));
 }
-document.addEventListener("input",e=>{ const m=(e.target.id||"").match(/^doc-([tied])-(\w+)$/); if(!m) return; docS[m[1]][m[2]]=e.target.value; docSave(m[1]==="e"); clearTimeout(docRender.t); docRender.t=setTimeout(()=>docRender(),250); });
+document.addEventListener("input",e=>{ const m=(e.target.id||"").match(/^doc-([tiedb])-(\w+)$/); if(!m) return; docS[m[1]][m[2]]=e.target.value; docSave(m[1]==="e"); clearTimeout(docRender.t); docRender.t=setTimeout(()=>docRender(),250); });
 document.addEventListener("click",e=>{
   const v=e.target.closest("#doc-view button"); if(v){ docS.view=v.dataset.v; docSave(false); docRender(); return }
   const c=e.target.closest("[data-cp]"); if(c){ const D=docData(); const r=fdRows(D)[+c.dataset.cp]; navigator.clipboard.writeText(r[1]).then(()=>toast(`${r[0]} copiado.`),()=>toast("Não foi possível copiar.")); return }

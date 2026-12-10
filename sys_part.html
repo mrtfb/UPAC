@@ -227,6 +227,9 @@ body.sy-det-on{padding-right:var(--detw)}
 </section>
 
 <script>
+// bateria: marca e modelo do Processo DGEG, se preenchidos; senão a gama do inversor
+function batLbl(inv){ try{ const b=docS.b, n=[b.marca,b.modelo].filter(Boolean).join(" "); if(n) return n+(+b.v>0?" · "+String(+b.v).replace(".",",")+" V":""); }catch(e){} return inv.battery||""; }
+
 /* ---------- Unifilar, cabos e protecções ---------- */
 // EN 50618 (H1Z2Z2-K), anexo A: corrente admissível a 60 °C ambiente, condutor a 120 °C
 const IZDC={air:{1.5:30,2.5:41,4:55,6:70,10:98,16:132,25:176,35:218},surface:{1.5:29,2.5:39,4:52,6:67,10:93,16:125,25:167,35:207},touch:{1.5:24,2.5:33,4:44,6:57,10:79,16:107,25:142,35:176}};
@@ -408,7 +411,7 @@ function sysSvg(R){
     (bk?T(724,yG-6,"GRID","m","end")+T(724,yB-6,topo==="eps"?"EPS":"BACKUP","m","end"):""));
   if(bat){ const yb=top+Hr+22, yBx=yb+(opt.batP?42:22);
     s+=g("bat",L(665,yb,665,yBx,"dc")+(opt.batP?`<rect class="bx" x="659" y="${yb+8}" width="12" height="24"/>`+T(679,yb+24,"Fusível / seccionador DC","m"):"")+
-      `<rect class="bx" x="625" y="${yBx}" width="80" height="30" rx="3"/>`+T(665,yBx+20,"Bateria","","middle")+T(715,yBx+20+(opt.batP?0:0),esc(inv.battery||"").slice(0,30),"m")); }
+      `<rect class="bx" x="625" y="${yBx}" width="80" height="30" rx="3"/>`+T(665,yBx+20,"Bateria","","middle")+T(715,yBx+20+(opt.batP?0:0),esc(batLbl(inv)).slice(0,30),"m")); }
   // AC, linha do lado da rede (porta GRID)
   const nc=ph==1?3:5;
   let x=730;
@@ -543,7 +546,7 @@ function sysRender(){
     ...(opt.isoDc==="ext"?[["Seccionador DC",`${Math.max(...G.map(({d,js})=>d.Ue))} V DC, ≥ ${fmt(Math.max(...G.map(({d,js})=>d.Ie)),1)} A por MPPT, DC-PV2, corte omnipolar`,`${nIn} MPPT`]]:[]),
     ...(opt.spdDc==="ext"?[["Descarregador DC",`${spd.t1?"Tipo 1+2, Iimp ≥ 12,5 kA":"Tipo 2, In ≥ 5 kA"}, Ucpv ≥ ${Math.max(...G.map(({d,js})=>d.Ucpv))} V, Iscpv ≥ ${fmt(Math.max(...G.map(({d,js})=>d.Ie)),1)} A, Up ≤ 4 kV`,`${nIn*(spd.two?2:1)}${spd.need?"":" (recomendado)"}`]]:[]),
     ...(R.hasDcBox?[["Quadro DC",`Classe II, IP65, ${Math.max(...dc.map(d=>d.Ue))} V DC, com bornes e barra PE`,`${N}`]]:[]),
-    ...(R.bat&&opt.batP?[["Protecção DC da bateria",`Fusível ou disjuntor DC e seccionador, calibre e tensão indicados pelo fabricante da bateria${inv.battery?" ("+inv.battery+")":""}`,"1"]]:[]),
+    ...(R.bat&&opt.batP?[["Protecção DC da bateria",`Fusível ou disjuntor DC e seccionador, calibre e tensão indicados pelo fabricante da bateria${batLbl(inv)?" ("+batLbl(inv)+")":""}`,"1"]]:[]),
     ["Cabo AC",`${ac.c.des} ${ac.r.form} ${ac.c.mat==="Cu"?"Cu":"Al"}, método ${methLabel(sy.met)}${R.s5b?", circuito do Q.G.E. (após o diferencial de entrada) → porta GRID":topo==="series"?", rede → porta GRID":topo==="crit"?", circuito do Q.G.E. → porta GRID":R.pre?", inversor → quadro FV":topo==="grid"?", inversor → Q.G.E. (circuito próprio)":""}`,`${fmt(N*sy.Lac,0)} m`],
     ["Disjuntor",`${pol} ${ac.c.In} A curva ${sy.curve}, poder de corte ≥ 6 kA`,`${N}`],
     ...(R.gen?[["Interruptor diferencial geral do Q.G.E.",`${rcd.poles} ${rcd.In} A, ${rcd.idn} mA, tipo ${rcd.type}, electromecânico, alimentável pelos dois lados (EN 61008), serve de corte geral; não usar disjuntor diferencial (RCBO)${R.cs.rcdG==="300S"?" (o existente serve se for deste tipo e calibre)":" (substitui o geral existente)"}`,"1"],
@@ -616,7 +619,7 @@ function sysRender(){
   const fdCard=fd?acCard("feeder","Quadro FV → Q.G.E.",fd,N*Ig,`${N} inversores × ${fmt(Ig,1)} A = ${fmt(N*Ig,1)} A. A queda de tensão deste troço soma à do inversor → quadro FV (total ${fmt(R.duT,2)} %, limite ${fmt(sy.acDu,1)} %). Cada inversor tem o seu disjuntor e diferencial no quadro FV; este cabo alimenta o quadro FV a partir do Q.G.E.`):"";
   const invCard=card("inv","Inversor",`${N>1?N+" × ":""}${esc(invName(inv))}`,`<p class="note">${inv.mppt} MPPT, ${fmt(inv.pac_kw,1)} kW AC, ${ph==1?"monofásico":"trifásico"}, Vmáx DC ${inv.vdc_max} V. A configuração das strings vem do separador Fotovoltaico.</p>`);
   const pvCard=card("pv","Gerador fotovoltaico",`${e.n} × ${m.pmax} W = ${fmt(e.kWp,2)} kWp`,`<div class="eq">${G.map(({d,js})=>`MPPT ${js.join(", ")}: ${d.c.s} × ${d.c.ns} módulos · Voc frio ${fmt(d.voc,0)} V · Vmpp ${fmt(d.vmpp,0)} V · Isc ${fmt(d.c.s*m.isc,1)} A`).join("<br>")}</div>`);
-  const batCard=pv.bat&&inv.hybrid?card("bat","Bateria",esc(inv.battery||"Conforme fabricante"),`<p class="note">O cabo e a protecção DC da bateria (fusível ou disjuntor DC e seccionador) são os indicados pelo fabricante da bateria, que os fornece muitas vezes integrados.</p>`):"";
+  const batCard=pv.bat&&inv.hybrid?card("bat","Bateria",esc(batLbl(inv)||"Conforme fabricante"),`<p class="note">O cabo e a protecção DC da bateria (fusível ou disjuntor DC e seccionador) são os indicados pelo fabricante da bateria, que os fornece muitas vezes integrados.</p>`):"";
   const topoTxt={grid:`O inversor liga em paralelo com a rede por um circuito próprio do Q.G.E., tirado a seguir ao corte geral e antes do diferencial geral, com disjuntor e diferencial próprios${N>1?" (através do quadro FV)":""}. Assim o inversor nunca fica debaixo dos 30 mA da casa, que não veem a fuga capacitiva do gerador FV. Quando falta a rede o inversor desliga (anti-ilha, EN 50549-1) e a casa fica sem energia.`,
     pre:`O inversor liga a um quadro FV próprio, alimentado por uma derivação na entrada da instalação, a jusante do equipamento de contagem e a montante do Q.G.E. O Q.G.E. fica como está. Boa solução quando o Q.G.E. está cheio, é antigo ou não tem espaço antes do diferencial geral. O troço da derivação até ao quadro FV é curto e fica protegido pelo aparelho a montante (DCP / disjuntor de entrada). Quando falta a rede o inversor desliga (anti-ilha) e a casa fica sem energia.`,
     eps:`Caixa de backup (tipo Fox ESS Backup Box) entre a rede e a instalação. Com rede, a casa e o inversor ficam ligados à rede como num sistema normal. Quando a rede falha, o contactor da caixa abre e separa a instalação da rede; o inversor passa a funcionar em ilha pela mesma ligação e continua a alimentar a casa toda, a partir dos painéis${R.bat?" e da bateria":""}. Quando a rede volta, a caixa volta a fechar. Em ilha, as cargas ficam limitadas à potência do inversor.`,
