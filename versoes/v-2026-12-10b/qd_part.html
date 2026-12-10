@@ -1,0 +1,398 @@
+<style>
+/* Separador "Ligações quadro": vista física dos quadros (aparelhos em calha DIN e condutores L, N, PE, DC +/−), a partir de sysCalc() do separador 2 */
+.qd-top{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px 16px}
+.qd-top .btns{display:flex;gap:8px;flex-wrap:wrap}
+.qd-svg{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;-webkit-overflow-scrolling:touch}
+.qd-svg svg{display:block;width:100%;min-width:1050px;height:auto}
+.qd-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.qd-notes .card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--panel);min-width:0}
+.qd-notes .card.k{border-color:var(--accent)}
+.qd-notes h3{margin:0 0 6px}
+.qd-notes ul{margin:0;padding-left:18px}
+.qd-notes li{margin-bottom:5px}
+.qd-tag{display:inline-block;font-family:var(--f-mono);font-size:11px;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:middle}
+@media (max-width:640px){#qd-svg svg{min-width:900px!important}}
+</style>
+<section id="view-qd" hidden>
+  <div class="panel sec">
+    <div class="qd-top"><h2 id="qd-h">Ligações dos quadros</h2>
+      <span class="btns"><button class="btn" id="qd-go">Mudar opções (separador 2)</button><button class="btn pri" id="qd-pdf" hidden>Exportar PDF</button></span></div>
+    <p class="note" id="qd-cfg"></p>
+    <p class="note" id="qd-pdf-n" hidden>Neste browser não é possível descarregar o PDF a partir da app.</p>
+    <div class="qd-svg" id="qd-svg"></div>
+    <p class="note">Vista de princípio, não à escala: aparelhos em calha DIN e condutores entre quadros. Muda com o tipo de ligação, o inversor, a bateria e os elementos escolhidos no separador 2. Verde = aparelho novo, cinzento = existente ou do fabricante, laranja tracejado = opcional.</p>
+  </div>
+  <div class="qd-notes" id="qd-notes"></div>
+</section>
+<script>
+/* ---------- vista dos quadros ---------- */
+const QD_RULES=`text{font-family:"IBM Plex Sans",Arial,Helvetica,sans-serif}
+.enc{fill:var(--q-bg);stroke:var(--q-ink);stroke-width:1.6}
+.enchd{fill:var(--q-dev)}
+.enct{font-weight:600;font-size:15px;fill:var(--q-ink)}
+.encs{font-size:11px;fill:var(--q-muted)}
+.rail{fill:var(--q-line)}
+.dev{fill:var(--q-dev);stroke:var(--q-ink);stroke-width:1.2}
+.dev.new{fill:var(--q-devnew);stroke:var(--q-new);stroke-width:1.6}
+.dev.opt{fill:var(--q-warnbg);stroke:var(--q-warn);stroke-dasharray:5 3;stroke-width:1.6}
+.dcode{font-family:"IBM Plex Mono","Courier New",monospace;font-weight:500;font-size:12px;fill:var(--q-ink)}
+.dtxt{font-size:9.5px;fill:var(--q-ink)}
+.under{fill:none;stroke:var(--q-bg);stroke-width:8;stroke-linejoin:round}
+.w{fill:none;stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round}
+.w.L{stroke:var(--q-L)}
+.w.N{stroke:var(--q-N)}
+.w.PE{stroke:var(--q-PE)}
+.w.PEy{stroke:var(--q-PEy);stroke-dasharray:6 6;stroke-linecap:butt}
+.w.DCP{stroke:var(--q-DCP)}
+.w.DCN{stroke:var(--q-DCN)}
+.w.COM{stroke:var(--q-COM);stroke-width:1.6;stroke-dasharray:7 5}
+.w.dsh{stroke-dasharray:7 5}
+.j.L{fill:var(--q-L)}
+.j.N{fill:var(--q-N)}
+.j.PE{fill:var(--q-PE)}
+.j.DCP{fill:var(--q-DCP)}
+.j.DCN{fill:var(--q-DCN)}
+.pebar{fill:var(--q-PE)}
+.earth line{stroke:var(--q-PE);stroke-width:2.6}
+.pv{fill:var(--q-dev);stroke:var(--q-ink);stroke-width:1.4}
+.cell{fill:#24456e;stroke:#8fb0d8;stroke-width:.6}
+.ct{fill:none;stroke:var(--q-COM);stroke-width:2.4}
+.port{fill:var(--q-bg);stroke:var(--q-ink);stroke-width:1.2}
+.lbl,.lblb,.lbls,.tl,.tg{paint-order:stroke;stroke:var(--q-bg);stroke-width:4px;stroke-linejoin:round}
+.lbl{font-size:12px;fill:var(--q-ink)}
+.lblb{font-size:12px;font-weight:600;fill:var(--q-ink)}
+.lbls{font-size:10px;fill:var(--q-muted);stroke-width:3px}
+.tl{font-family:"IBM Plex Mono","Courier New",monospace;font-size:10px;fill:var(--q-ink);stroke-width:3px}
+.tg{font-family:"IBM Plex Mono","Courier New",monospace;font-size:10.5px;font-weight:500;fill:var(--q-new);stroke-width:3px}`;
+const qdScope=(css,p)=>css.replace(/(^|\})\s*([^{}]+)\{/g,(m,a,sel)=>a+"\n"+sel.split(",").map(x=>p+" "+x.trim()).join(",")+"{");
+const QD_LIGHT="--q-bg:#ffffff;--q-ink:#1d2420;--q-muted:#5b665f;--q-line:#cdd3ce;--q-dev:#eef1ee;--q-devnew:#e3f1ec;--q-new:#0f6b5c;--q-warn:#a15c00;--q-warnbg:#fff4e2;--q-L:#8a5428;--q-N:#1d63c9;--q-PE:#1f9a3a;--q-PEy:#e7c400;--q-DCP:#d42a2a;--q-DCN:#2a2f2c;--q-COM:#7a7f85";
+const QD_DARK="--q-bg:var(--bg);--q-ink:#e4e9e5;--q-muted:#9aa59e;--q-line:#36403b;--q-dev:#222a26;--q-devnew:#1d3830;--q-new:#4cc3a8;--q-warn:#f0b35a;--q-warnbg:#2e2414;--q-L:#c98a52;--q-N:#5b9bff;--q-PE:#3fc25e;--q-PEy:#e7c400;--q-DCP:#ff5a5a;--q-DCN:#c9d0cb;--q-COM:#8d949b";
+{ const st=document.createElement("style");
+  st.textContent=`svg.qd{${QD_LIGHT};--q-bg:var(--bg)}\n@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) svg.qd{${QD_DARK}}}\n:root[data-theme="dark"] svg.qd{${QD_DARK}}\n`+qdScope(QD_RULES,"svg.qd");
+  document.head.appendChild(st); }
+
+function qdSvg(R){
+  const {ph,N,inv,ac,bkC,rcd,rcdBk,sw,opt,topo,dc,m}=R;
+  const P2=ph==1?"2P":"4P", cur=sy.curve, tri=ph==3;
+  let E="",Wr="",D="",T="";
+  const tx=(x,y,s,cl="lbl",a="start")=>{ T+=`<text x="${x}" y="${y}" class="${cl}" text-anchor="${a}">${s}</text>`; };
+  const wire=(k,pts,dash)=>{ const d="M"+pts.map(p=>p[0]+","+p[1]).join(" L"); Wr+=`<path d="${d}" class="under"/><path d="${d}" class="w ${k}${dash?" dsh":""}"/>`+(k==="PE"?`<path d="${d}" class="w PEy"/>`:""); };
+  const dot=(k,x,y)=>{ Wr+=`<circle cx="${x}" cy="${y}" r="3.4" class="j ${k}"/>`; };
+  const enc=(x,y,w,h,title,sub)=>{ E+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="enc"/><rect x="${x}" y="${y}" width="${w}" height="26" rx="10" class="enchd"/><rect x="${x}" y="${y+16}" width="${w}" height="10" class="enchd"/>`;
+    tx(x+12,y+18,title,"enct"); if(sub) tx(x+w-12,y+17,sub,"encs","end"); };
+  const rail=(x,y,w)=>{ E+=`<rect x="${x}" y="${y}" width="${w}" height="12" class="rail"/>`; };
+  const dev=(code,lines,x,y,o={})=>{ const w=o.w||56, h=o.h||90, cx=x+w/2, sp=o.sp||10;
+    D+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" class="dev ${o.cls||""}"/><text x="${cx}" y="${y+22}" class="dcode" text-anchor="middle">${code}</text>`+
+      lines.map((l,i)=>`<text x="${cx}" y="${y+38+i*12}" class="dtxt" text-anchor="middle">${l}</text>`).join("");
+    const d={x,y,w,h,cx,tL:[cx-sp,y],tN:[cx+sp,y],bL:[cx-sp,y+h],bN:[cx+sp,y+h],bPE:[cx,y+h]};
+    if(o.tIn){ d.tL=[cx+o.tIn[0],y]; d.tN=[cx+o.tIn[1],y]; }
+    return d; };
+  // pente: saída de um aparelho (ou ponto) para as entradas de vários aparelhos da fila de baixo
+  const comb=(src,kids,kL="L",kN="N")=>{ if(!kids.length) return; const top=Math.min(...kids.map(k=>k.tL[1])), yL=top-40, yN=top-30;
+    const xsL=[src.bL[0],...kids.map(k=>k.tL[0])], xsN=[src.bN[0],...kids.map(k=>k.tN[0])];
+    wire(kL,[src.bL,[src.bL[0],yL]]); wire(kN,[src.bN,[src.bN[0],yN]]);
+    if(Math.min(...xsL)<Math.max(...xsL)) wire(kL,[[Math.min(...xsL),yL],[Math.max(...xsL),yL]]);
+    if(Math.min(...xsN)<Math.max(...xsN)) wire(kN,[[Math.min(...xsN),yN],[Math.max(...xsN),yN]]);
+    kids.forEach(k=>{ wire(kL,[[k.tL[0],yL],k.tL]); wire(kN,[[k.tN[0],yN],k.tN]); });
+    if(kids.length>1){ xsL.forEach(x=>dot(kL,x,yL)); xsN.forEach(x=>dot(kN,x,yN)); } };
+  // árvore de aparelhos num quadro: cada filho fica na fila de baixo, alimentado pelo pente do pai
+  const ROWH=135, GAP=20;
+  const layTree=(roots,x0,y0)=>{ let depth=0;
+    const wid=n=>n.ww=Math.max(n.w||56,(n.kids||[]).length?n.kids.reduce((a,k)=>a+wid(k),0)+GAP*(n.kids.length-1):0);
+    const place=(n,x,d)=>{ depth=Math.max(depth,d); n.d=d; n.X=x; let cx=x; (n.kids||[]).forEach(k=>{ place(k,cx,d+1); cx+=k.ww+GAP; }); };
+    let x=x0; roots.forEach(r=>{ wid(r); place(r,x,0); x+=r.ww+GAP; });
+    return {rows:depth+1,w:x-GAP-x0,y0}; };
+  const drawTree=(roots,L)=>{ const all=[];
+    const go=n=>{ n.D=dev(n.code,n.lines,n.X,L.y0+n.d*ROWH,{cls:n.cls,w:n.w,sp:n.sp}); all.push(n); (n.kids||[]).forEach(go); (n.kids||[]).length&&comb(n.D,n.kids.map(k=>k.D)); };
+    roots.forEach(r=>go(r)); return all; };
+  const find=(roots,f)=>{ let r=null; const go=n=>{ if(f(n)) r=n; (n.kids||[]).forEach(go); }; roots.forEach(go); return r; };
+
+  /* ---------- aparelhos de cada quadro, conforme a ligação ---------- */
+  const rcdG=R.cs.rcdG, difTxt={"30":"30 mA","300S":"300 mA S","300":"300 mA",none:""}[rcdG]||"";
+  const nw=(code,lines,cls="new",o={})=>({code,lines,cls,...o});
+  const mcbLines=(In,extra)=>[`Disj. ${In} A`,`curva ${cur}`,`${P2}${extra?" · "+extra:""}`];
+  const rcdLines=(r,extra)=>[`Dif. ${r.idn} mA`,`tipo ${r.type.startsWith("B")?"B":"A"}${r.sel?" S":""}`,`${r.In} A ${r.poles}`,...(extra?[extra]:[])];
+  // ramo do inversor: [QFS → SPD], QF1 → [PM] → inversor
+  const pm=R.cprod?nw("PM",["Contador","produção","kWh"],"new",{out:"inv"}):null;
+  const qf1=R.N>1&&R.fd?nw("Q0",[`Disj. ${R.fd.c.In} A`,"geral quadro FV",`${P2}`],"new",{out:pm?null:"inv",kids:pm?[pm]:[]})
+    :nw("QF1",mcbLines(ac.c.In,"novo"),"new",{out:pm?null:"inv",kids:pm?[pm]:[]});
+  const spdN=opt.spdAc?nw("QFS",[`Disj. ${tri?"4P":"2P"}`,"protecção","do SPD","opcional"],"opt",{kids:[nw("F-SPD",["Descarreg.",`AC tipo ${sy.lps?"1+2":"2"}`,tri?"3P+N 275 V":"1P+N 275 V"],"new",{w:70,pe:true})]}):null;
+  const branch=[...(spdN?[spdN]:[]),qf1];
+  let ubTitle, ubSub="", roots, feedTxt="";
+  const house=(code,l2,cls)=>nw(code,["Dif. 30 mA","tipo A",l2],cls,{out:"house"});
+  if(R.qgeT&&R.gen){ ubTitle="Q.G.E. (remodelado)"; ubSub=R.pc?`contratada ${fmt(R.pc,2)} kVA`:"";
+    roots=[nw("ID0",["Interr. dif.",`${rcd.idn} mA S · ${rcd.type.startsWith("B")?"B":"A"}`,`${rcd.In} A · geral`,"2 lados"],rcdG==="300S"?"":"new",{w:72,kids:[house("ID1","grupo 1",rcdG==="300S"?"":"new"),house("ID2","grupo 2",rcdG==="300S"?"":"new"),...branch]})]; }
+  else if(R.qgeT){ ubTitle="Q.G.E."; ubSub="corte geral existente";
+    const inv1=opt.rcd?[nw("IDF1",rcdLines(rcd,"novo"),"new",{w:rcd.sel?60:56,kids:branch})]:branch;
+    const hs=rcdG==="none"?[nw("QFc",["circ.","existentes"],"",{w:44,out:"house"})]:[nw("IDG",["Dif. geral",difTxt,"existente"],"",{out:"house"})];
+    roots=[nw("CG",["Corte","geral","existente"],"",{kids:[...hs,...inv1]})]; }
+  else if(R.s5b){ ubTitle="Q.G.E. · lado da rede"; ubSub="S5b";
+    roots=[nw("ID0",rcdLines(rcd,"entrada"),rcdG==="300S"?"":"new",{w:62,kids:branch})]; }
+  else { ubTitle=R.pre?"Quadro FV (novo)":"Quadro de protecção AC (novo)"; ubSub=R.pre?"derivação antes do Q.G.E.":"S5 · lado da rede";
+    roots=opt.rcd?[nw("IDF1",rcdLines(rcd,"novo"),"new",{w:rcd.sel?60:56,kids:branch})]:branch; }
+
+  /* ---------- posições ---------- */
+  const UBx=190, UBy=130;
+  const LT=layTree(roots,UBx+30,UBy+60);
+  const UBw=Math.max(600,LT.w+200), UBh=60+LT.rows*ROWH+40;
+  const IX=UBx+UBw+110, IY=40, IW=300, IH=330, IB=IY+IH;
+  const P={gL:IX+30,gN:IX+45,gPE:IX+60,eL:IX+100,eN:IX+120,ePE:IX+140,bP:IX+200,bN:IX+215,vN:IX+260,vP:IX+275};
+  const isl=R.bk, hasLB=R.bk;
+  const DX=IX+IW+50;
+  const dcRows=(dc.some(d=>d.hasF)?1:0)+(opt.isoDc==="ext"||opt.spdDc==="ext"?1:0);
+  const DBy=140, DBh=dcRows?60+dcRows*ROWH+10:0;
+  let yBus=Math.max(UBy+UBh,IB+60,R.bat?IB+150:0,dcRows?DBy+DBh:0)+50;
+  const W=DX+340, LBx=IX-80, LBy=yBus+40;
+  const meterX=20, meterY=40;
+
+  /* ---------- quadro de cima (Q.G.E. / quadro FV / quadro de protecção) ---------- */
+  enc(UBx,UBy,UBw,UBh,ubTitle,ubSub);
+  for(let r=0;r<LT.rows;r++) rail(UBx+15,LT.y0+r*ROWH+39,UBw-30);
+  const nodes=drawTree(roots,LT);
+  const deep=LT.y0+(LT.rows-1)*ROWH;
+  const peb={x:UBx+30+LT.w+30,y:deep+33,w:100}; E+=`<rect x="${peb.x}" y="${peb.y}" width="${peb.w}" height="14" rx="3" class="pebar"/>`; tx(peb.x,peb.y-6,"Barra de terra (PE)","lbls");
+  const ubBot=UBy+UBh;
+  // alimentação do quadro: contador → (caixa de backup) → aparelho de entrada
+  E+=`<rect x="${meterX}" y="${meterY}" width="130" height="64" rx="8" class="enc"/>`; tx(meterX+65,meterY+22,"Contador","lblb","middle"); tx(meterX+65,meterY+38,"E-REDES","lbls","middle"); tx(meterX+65,meterY+52,`${tri?"3×400 V":"230 V"} · TT`,"lbls","middle");
+  wire("L",[[60,0],[60,meterY]]); wire("N",[[75,0],[75,meterY]]);
+  let src={bL:[meterX+130,meterY+40],bN:[meterX+130,meterY+28]};
+  const srcRoute=(s,targets)=>{ // do ponto de alimentação para o pente das entradas
+    const top=Math.min(...targets.map(t=>t.tL[1])), yL=top-40, yN=top-30;
+    if(targets.length===1){ const t=targets[0]; wire("L",[s.bL,[t.tL[0],s.bL[1]],t.tL]); wire("N",[s.bN,[t.tN[0],s.bN[1]],t.tN]); return; }
+    const xr=Math.max(...targets.map(t=>t.tN[0]));
+    wire("L",[s.bL,[UBx+12,s.bL[1]],[UBx+12,yL],[xr,yL]]); wire("N",[s.bN,[UBx+20,s.bN[1]],[UBx+20,yN],[xr,yN]]);
+    targets.forEach(t=>{ wire("L",[[t.tL[0],yL],t.tL]); wire("N",[[t.tN[0],yN],t.tN]); dot("L",t.tL[0],yL); dot("N",t.tN[0],yN); }); };
+  const rootDevs=roots.map(r=>r.D);
+  if(R.box){ // S7: caixa de backup entre o contador e o Q.G.E.
+    const bx=20, by=150; enc(bx,by,150,UBh-20,"Caixa backup","");
+    rail(bx+10,by+60+39,130);
+    const km=dev("KM",["Contactor",`${P2} · abre`,"sem rede"],bx+51,by+60,{cls:""});
+    wire("L",[[60,meterY+64],[60,by],[km.tL[0],by+30],km.tL]); wire("N",[[75,meterY+64],[75,by+10],[km.tN[0],by+30],km.tN]);
+    if(opt.npe){ dev("N-PE",["relé","em ilha","(fabricante)"],bx+51,by+60+ROWH,{cls:""}); }
+    tx(bx+75,by+UBh-32,"do fabricante do inversor","lbls","middle");
+    src={bL:[km.bL[0],km.bL[1]],bN:[km.bN[0],km.bN[1]]};
+    const t=rootDevs[0], y1=by+60+90+(opt.npe?ROWH:0)+14;
+    const yk=km.bL[1]+12; wire("L",[km.bL,[km.bL[0],yk],[UBx+12,yk],[UBx+12,t.tL[1]-40],[t.tL[0],t.tL[1]-40],t.tL]); wire("N",[km.bN,[km.bN[0],yk+10],[UBx+22,yk+10],[UBx+22,t.tN[1]-30],[t.tN[0],t.tN[1]-30],t.tN]);
+    tx(bx+75,y1+20,"","lbls");
+  } else if(R.pre){ // S1: derivação entre o contador e o Q.G.E. existente
+    const xj=172; dot("L",xj,src.bL[1]); dot("N",xj+10,src.bN[1]);
+    srcRoute(src,rootDevs);
+    E+=`<rect x="20" y="170" width="140" height="80" rx="8" class="enc"/>`; tx(90,192,"Q.G.E.","lblb","middle"); tx(90,208,"sem alterações","lbls","middle"); tx(90,222,`corte geral → ${difTxt||"circuitos"}`,"lbls","middle");
+    wire("L",[[xj,src.bL[1]],[xj,200],[160,200]]); wire("N",[[xj+10,src.bN[1]],[xj+10,212],[160,212]]);
+    tx(xj+14,src.bL[1]+30,"derivação","lbls");
+  } else srcRoute(src,rootDevs);
+  if(R.meter&&R.box){ const cy=meterY+86; E+=`<circle cx="60" cy="${cy}" r="7" class="ct"/>`; tx(74,cy+4,"TC / medidor","lbls");
+    wire("COM",[[67,cy],[96,cy],[96,meterY+62],[IX-20,meterY+62],[IX-20,IY+210],[IX,IY+210]]); tx(IX-6,IY+204,"medidor (RS485)","lbls","end"); }
+  else if(R.meter){ const cx=meterX+130+28; E+=`<circle cx="${cx}" cy="${meterY+40}" r="7" class="ct"/>`; tx(cx,meterY+20,"TC / medidor","lbls","middle");
+    wire("COM",[[cx,meterY+47],[cx,meterY+62],[IX-20,meterY+62],[IX-20,IY+210],[IX,IY+210]]); tx(IX-6,IY+204,"medidor (RS485)","lbls","end"); }
+
+  // saídas da casa e PE do descarregador
+  nodes.filter(n=>n.out==="house").forEach(n=>{ wire("L",[n.D.bL,[n.D.bL[0],ubBot+12]]); wire("N",[n.D.bN,[n.D.bN[0],ubBot+12]]); });
+  const hs=nodes.filter(n=>n.out==="house"); if(hs.length) tx(hs[0].D.x,ubBot+28,R.gen?"↓ disjuntores dos grupos (casa)":"↓ circuitos da casa (existentes)","lbls");
+  nodes.filter(n=>n.pe).forEach(n=>{ const y=n.D.y+n.D.h+14; wire("PE",[n.D.bPE,[n.D.cx,y],[peb.x+12,y],[peb.x+12,peb.y+14]]); });
+  // saída do ramo do inversor → porta GRID
+  const oN=nodes.find(n=>n.out==="inv"), chL=ubBot-26, chN=ubBot-16;
+  wire("L",[oN.D.bL,[oN.D.bL[0],chL],[P.gL,chL],[P.gL,IB]]); wire("N",[oN.D.bN,[oN.D.bN[0],chN],[P.gN,chN],[P.gN,IB]]);
+  tx(UBx+UBw+8,chL-8,`${esc(ac.c.des)} ${ac.r.form} · ${fmt(+sy.Lac,0)} m → ${inv.hybrid?"GRID":"AC"}`,"tg");
+
+  /* ---------- inversor ---------- */
+  enc(IX,IY,IW,IH,`Inversor${N>1?" × "+N:""}`,inv.hybrid?"híbrido":"");
+  tx(IX+14,IY+46,esc(invName(inv)).slice(0,40),"lbl");
+  const il=[];
+  il.push("RCMU interno (não substitui o diferencial)");
+  if(opt.isoDc==="int") il.push("Seccionador DC integrado");
+  if(opt.spdDc==="int") il.push("SPD DC tipo 2 integrado");
+  if(isl) il.push(`Saída ${topo==="eps"?"EPS":"BACKUP"}: activar no menu (EPS)`);
+  if(isl&&opt.npe) il.push("N-PE em ilha: relé interno (confirmar) ou KNP");
+  if(R.box) il.push("Comunica com a caixa de backup");
+  il.forEach((l,i)=>tx(IX+14,IY+72+i*16,l,"lbls"));
+  const port=(x,lab)=>{ E+=`<circle cx="${x}" cy="${IB}" r="4" class="port"/>`; tx(x,IB-10,lab,"tl","middle"); };
+  tx((P.gL+P.gPE)/2,IB-26,inv.hybrid?"GRID":"AC","tg","middle"); port(P.gL,"L"); port(P.gN,"N"); port(P.gPE,"PE");
+  if(isl){ tx((P.eL+P.ePE)/2,IB-26,topo==="eps"?"EPS":"BACKUP","tg","middle"); port(P.eL,"L"); port(P.eN,"N"); port(P.ePE,"PE"); }
+  if(R.bat){ tx((P.bP+P.bN)/2,IB-26,"BAT","tg","middle"); port(P.bP,"+"); port(P.bN,"−"); }
+  tx((P.vN+P.vP)/2,IB-26,"PV","tg","middle"); port(P.vN,"−"); port(P.vP,"+");
+
+  /* ---------- PE: barramento de terra comum e eléctrodo ---------- */
+  const eX=UBx+70, xR=W-24;
+  wire("PE",[[eX,yBus],[xR,yBus]]);
+  wire("PE",[[peb.x+60,peb.y+14],[peb.x+60,yBus]]); dot("PE",peb.x+60,yBus);
+  wire("PE",[[P.gPE,IB],[P.gPE,yBus]]); dot("PE",P.gPE,yBus);
+  if(isl){ wire("PE",[[P.ePE,IB],[P.ePE,yBus]]); dot("PE",P.ePE,yBus); }
+  // o eléctrodo fica abaixo de tudo
+  let yMax=yBus+40;
+
+  /* ---------- lado DC: painéis, caixa DC e bateria ---------- */
+  const pvX=DX, pvY=20, nc=8;
+  E+=`<rect x="${pvX}" y="${pvY}" width="290" height="62" rx="8" class="pv"/>`+Array.from({length:nc},(_,i)=>`<rect x="${pvX+10+i*34}" y="${pvY+8}" width="30" height="46" rx="2" class="cell"/>`).join("");
+  const n0=R.e.n, mppt=dc.length, strs=dc.reduce((a,d)=>a+d.c.s,0);
+  tx(pvX+145,pvY+78+14,`${n0} × ${esc(modName(m)).slice(0,34)} · ${mppt} MPPT · ${strs} string${strs>1?"s":""}`,"lbls","middle");
+  let dP=[pvX+44,pvY+62], dN=[pvX+64,pvY+62];
+  if(dcRows){ const bx=DX, by=DBy+20; enc(bx,by,290,DBh,"Caixa DC","IEC 60364-7-712");
+    let y=by+60, prev={bL:dP,bN:dN,first:true}; const cx0=bx+30;
+    const chain=[];
+    if(dc.some(d=>d.hasF)) chain.push(["F",["Fusíveis gPV",`${[...new Set(dc.filter(d=>d.fuse).map(d=>d.fuse))].join("/")||"?"} A`,"nos 2 pólos"]]);
+    if(opt.isoDc==="ext") chain.push(["QS",["Secc. DC",`${Math.max(...dc.map(d=>d.Ue))} V`,"DC-PV2"]]);
+    if(!chain.length) chain.push(null);
+    chain.forEach((c,i)=>{ rail(bx+10,y+39,270);
+      if(c){ const d=dev(c[0],c[1],cx0,y,{cls:"new"}); wire("DCP",[prev.bL,[prev.bL[0],y-24],[d.tL[0],y-24],d.tL]); wire("DCN",[prev.bN,[prev.bN[0],y-16],[d.tN[0],y-16],d.tN]); prev=d; }
+      y+=ROWH; });
+    if(opt.spdDc==="ext"){ const sy0=by+60+(dcRows-1)*ROWH, s=dev("F-DC",["SPD DC",`tipo ${R.spd.t1?"1+2":"2"}`,`${Math.max(...dc.map(d=>d.Ucpv))} V`],cx0+110,sy0,{cls:"new"});
+      const yt=sy0-34; wire("DCP",[[prev.bL[0],prev.bL[1]+12],[s.tL[0],prev.bL[1]+12],s.tL]); wire("DCN",[[prev.bN[0],prev.bN[1]+20],[s.tN[0],prev.bN[1]+20],s.tN]);
+      dot("DCP",prev.bL[0],prev.bL[1]+12); dot("DCN",prev.bN[0],prev.bN[1]+20);
+      const pbx=bx+250; E+=`<rect x="${pbx}" y="${sy0+20}" width="12" height="70" rx="3" class="pebar"/>`;
+      wire("PE",[s.bPE,[s.cx,s.bPE[1]+10],[pbx+6,s.bPE[1]+10],[pbx+6,sy0+90]]);
+      wire("PE",[[pbx+12,sy0+40],[xR,sy0+40]]); dot("PE",xR,sy0+40); void yt; }
+    dP=prev.bL; dN=prev.bN;
+    const yo=by+DBh; wire("DCP",[dP,[dP[0],yo+20],[P.vP,yo+20],[P.vP,IB]]); wire("DCN",[dN,[dN[0],yo+30],[P.vN,yo+30],[P.vN,IB]]);
+    tx(DX+150,yo+18,"","lbls");
+  } else { wire("DCP",[dP,[dP[0],IB+30],[P.vP,IB+30],[P.vP,IB]]); wire("DCN",[dN,[dN[0],IB+40],[P.vN,IB+40],[P.vN,IB]]); }
+  const d0=dc[0]; if(d0) tx(pvX+76,pvY+110,`${d0.c.s>1||mppt>1?"por MPPT: ":""}${d0.c.s}×2 × 1×${fS(d0.S)} mm² H1Z2Z2-K · ${fmt(+sy.Ldc,0)} m`,"tg");
+  // molduras e estruturas à terra
+  if(opt.earth){ wire("PE",[[pvX+290,pvY+31],[xR,pvY+31],[xR,yBus]]); dot("PE",xR,yBus); tx(xR-6,pvY+126,`molduras → PE ${R.pe} mm²`,"lbls","end"); }
+  if(R.bat){ const fx=P.bP-24+7.5, fy=IB+50; let a=[P.bP,IB], b=[P.bN,IB];
+    if(opt.batP){ const f=dev("FB",["Secc./fusível","DC bateria","(pode ser o","da bateria)"],(P.bP+P.bN)/2-34,fy,{sp:7.5,w:68}); wire("DCP",[a,f.tL]); wire("DCN",[b,f.tN]); a=f.bL; b=f.bN; }
+    const bx=DX+30, by=yBus+40, bw=250; enc(bx,by,bw,120,"Bateria",esc(batLbl(inv)).slice(0,26));
+    tx(bx+14,by+52,"CAN / RS485 ao inversor","lbls"); tx(bx+14,by+68,"terra da bateria à barra PE","lbls");
+    wire("DCP",[a,[a[0],yBus+16],[bx+60,yBus+16],[bx+60,by]]); wire("DCN",[b,[b[0],yBus+26],[bx+80,yBus+26],[bx+80,by]]);
+    wire("PE",[[bx+bw,by+30],[xR,by+30],[xR,yBus]]); dot("PE",xR,yBus);
+    yMax=Math.max(yMax,by+120+30); void fx; }
+
+  /* ---------- quadro de baixo: saída BACKUP (S6 quadro prioritário, S5b barramento do Q.G.E., S5 quadro de protecção) ---------- */
+  if(hasLB){ const lbTitle=R.crit?"Quadro prioritário (novo)":R.s5b?"Q.G.E. · lado BACKUP (mesmo quadro)":"Quadro de protecção · saída BACKUP";
+    const leaves=R.crit?["QF3","QF4","QF5"].map(c=>nw(c,["circ.","prior."],"",{w:46,out:"load"})):R.s5b?["c1","c2","c3"].map(c=>nw("QF",["circ.","existente"],"",{w:52,out:"load"})):[];
+    const idb=rcdBk?nw(R.crit||R.s5b?"IDF2":"IDB",[`Dif. ${rcdBk.idn} mA`,`tipo A${rcdBk.sel?" S":""}`,`${rcdBk.In} A ${rcdBk.poles}`,R.s5b?"novo":""],R.s5b||R.crit?"new":"new",{kids:leaves}):null;
+    const scN=sw!=="none"?nw("SC",[sw==="ats"?"Comutador auto":"Comutador",`I-0-II · ${P2}`,"II ← bypass",`I ← ${topo==="eps"?"EPS":"BACKUP"}`],R.crit?"":"new",{w:100,sc:true}):null;
+    let chainT;
+    if(scN&&idb&&R.rcdAfter){ scN.kids=[idb]; chainT=scN; } else if(scN&&idb){ idb.kids=[{...scN,kids:leaves}]; chainT=idb; } else if(scN){ scN.kids=leaves; chainT=scN; } else if(idb) chainT=idb; else chainT=null;
+    const qf2=nw("QF2",mcbLines(bkC.c.In),R.crit?"":"new",{kids:chainT?[chainT]:leaves});
+    const x0=P.eL+10-28, LTb=layTree([qf2],x0,LBy+60);
+    const LBw=Math.max(DX+10-LBx,x0+LTb.w+60-LBx), LBh=60+LTb.rows*ROWH+40;
+    enc(LBx,LBy,LBw,LBh,lbTitle,R.crit?`máx. ${fmt(N*R.ibk,1)} A pelo inversor`:"");
+    for(let r=0;r<LTb.rows;r++) rail(LBx+15,LTb.y0+r*ROWH+39,LBw-30);
+    // o comutador tem duas entradas: II (bypass) à esquerda, I (saída do inversor) à direita
+    const go=n=>{ const o={cls:n.cls,w:n.w}; if(n.sc) o.tIn=[6,26]; n.D=dev(n.code,n.lines,n.X,LTb.y0+n.d*ROWH,o); (n.kids||[]).forEach(go); (n.kids||[]).length&&comb(n.D,n.kids.map(k=>k.D)); };
+    go(qf2);
+    wire("L",[[P.eL,IB],qf2.D.tL]); wire("N",[[P.eN,IB],qf2.D.tN]);
+    tx(P.eL-8,yBus-12,`${esc(bkC.c.des)} ${bkC.r.form}`,"tg","end");
+    const lbBot=LBy+LBh, pbx=LBx+LBw-26;
+    E+=`<rect x="${pbx}" y="${LTb.y0+20}" width="12" height="${LBh-110}" rx="3" class="pebar"/>`; tx(pbx-4,lbBot-30,"Barra PE","lbls","end");
+    wire("PE",[[pbx+6,yBus],[pbx+6,LTb.y0+20]]); dot("PE",pbx+6,yBus);
+    const sc=find([qf2],n=>n.sc);
+    if(sc){ const y2=sc.D.y-30, y1=sc.D.y-20, xl=sc.D.cx-34, xn=sc.D.cx-18, tL=UBx+UBw-60, tN=UBx+UBw-46;
+      wire("L",[[tL,chL],[tL,y1],[xl,y1],[xl,sc.D.y]]); wire("N",[[tN,chN],[tN,y2],[xn,y2],[xn,sc.D.y]]); dot("L",tL,chL); dot("N",tN,chN);
+      tx(tL-6,(chL+y1)/2,"bypass (II)","lbls","end"); }
+    // KNP: contactor N-PE externo, opcional
+    if(opt.npe){ const k=dev("KNP",["Contactor","N-PE NF","opcional"],qf2.D.x+qf2.D.w+40,qf2.D.y,{cls:"opt"}), yq=qf2.D.y+qf2.D.h+12;
+      wire("N",[[qf2.D.bN[0],yq],[k.bL[0],yq],k.bL],true); dot("N",qf2.D.bN[0],yq);
+      wire("PE",[k.bN,[k.bN[0],k.y+k.h+22],[pbx,k.y+k.h+22]],true);
+      tx(k.x+k.w+8,k.y+30,"só se o inversor","lbls"); tx(k.x+k.w+8,k.y+43,"não fizer N-PE","lbls"); tx(k.x+k.w+8,k.y+56,"em ilha","lbls"); }
+    const ls=find([qf2],n=>!(n.kids||[]).length);
+    const allLB=[]; const col=n=>{ allLB.push(n); (n.kids||[]).forEach(col); }; col(qf2);
+    const outs=allLB.filter(n=>n.out==="load");
+    outs.forEach(n=>{ wire("L",[n.D.bL,[n.D.bL[0],lbBot+12]]); wire("N",[n.D.bN,[n.D.bN[0],lbBot+12]]); wire("PE",[[pbx,n.D.y+n.D.h+20],[n.D.cx+2,n.D.y+n.D.h+20],[n.D.cx+2,lbBot+12]]); });
+    if(outs.length) tx(outs[0].D.x,lbBot+28,R.crit?"↓ circuitos prioritários (L, N, PE)":"↓ circuitos da casa (L, N, PE)","lbls");
+    else if(ls){ wire("L",[ls.D.bL,[ls.D.bL[0],lbBot+12]]); wire("N",[ls.D.bN,[ls.D.bN[0],lbBot+12]]); wire("PE",[[pbx,lbBot-14],[ls.D.cx+26,lbBot-14],[ls.D.cx+26,lbBot+12]]);
+      tx(ls.D.x,lbBot+28,"↓ Q.G.E. da casa (existente, com os seus 30 mA)","lbls"); }
+    if(R.crit) tx(LBx+14,lbBot-12,"Neutros dos circuitos movidos separados do Q.G.E.","lbls");
+    if(R.s5b) tx(LBx+14,lbBot-12,"Ponte do dif. de entrada ao barramento cortada","lbls");
+    yMax=Math.max(yMax,lbBot+40);
+  }
+  // eléctrodo de terra
+  const eY=yMax+10; wire("PE",[[eX,yBus],[eX,eY]]); dot("PE",eX,yBus);
+  Wr+=`<g class="earth"><line x1="${eX-20}" y1="${eY}" x2="${eX+20}" y2="${eY}"/><line x1="${eX-13}" y1="${eY+8}" x2="${eX+13}" y2="${eY+8}"/><line x1="${eX-6}" y1="${eY+16}" x2="${eX+6}" y2="${eY+16}"/></g>`;
+  tx(eX+28,eY+6,`Eléctrodo de terra · RA ≤ ${fmt(rcd.RAmax,0)} Ω`,"lblb");
+  tx(eX+8,yBus+18,"condutor de terra / ligações equipotenciais","lbls");
+  // legenda
+  const H=eY+70, lg=[["L",tri?"Fases L1-L3 (1 traço)":"Fase L"],["N","Neutro N"],["PE","Protecção PE"],["DCP","DC +"],["DCN","DC −"],["COM","Comunicação"]];
+  let lx=20; const ly=H-20; let LG="";
+  lg.forEach(([k,t])=>{ const d=`M${lx},${ly} L${lx+28},${ly}`; LG+=`<path d="${d}" class="w ${k}"/>`+(k==="PE"?`<path d="${d}" class="w PEy"/>`:"")+`<text x="${lx+34}" y="${ly+4}" class="lbl">${t}</text>`; lx+=34+t.length*6.6+24; });
+  LG+=`<rect x="${lx}" y="${ly-8}" width="22" height="16" rx="3" class="dev new"/><text x="${lx+28}" y="${ly+4}" class="lbl">novo</text>`; lx+=80;
+  LG+=`<rect x="${lx}" y="${ly-8}" width="22" height="16" rx="3" class="dev"/><text x="${lx+28}" y="${ly+4}" class="lbl">existente / fabricante</text>`; lx+=180;
+  LG+=`<rect x="${lx}" y="${ly-8}" width="22" height="16" rx="3" class="dev opt"/><text x="${lx+28}" y="${ly+4}" class="lbl">opcional</text>`;
+  return {svg:`<svg class="qd" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Ligações dos quadros: ${esc(topoName(R))}">${E}${Wr}${D}${T}${LG}</svg>`,W,H};
+}
+
+// notas que acompanham o desenho (ecrã e 2.ª página do PDF)
+function qdNotes(R){
+  const {opt,rcd,rcdBk,sw,topo}=R, out=[];
+  if(R.qgeT) out.push(["Diferencial do Q.G.E.",R.gen?[
+      `ID0 é um interruptor diferencial ${rcd.idn} mA tipo S (tipo ${rcd.type.startsWith("B")?"B":"A"}), ${rcd.In} A, electromecânico e alimentável pelos dois lados: serve de corte geral do Q.G.E.`,
+      "Não usar disjuntor diferencial (RCBO) como geral: com o inversor a injectar, a energia passa por ele ao contrário.",
+      "A jusante: grupos de 30 mA tipo A para a casa e o disjuntor do inversor, sem diferencial próprio.",
+      R.cs.rcdG==="300S"?"O Q.G.E. já tem geral de 300 mA S: confirme que é deste tipo.":"O Q.G.E. tem de ser remodelado (o geral actual não é 300 mA S)."]
+    :[`O inversor tem circuito próprio no Q.G.E., a seguir ao corte geral e antes do diferencial geral existente${R.cs.rcdG!=="none"?" ("+({"30":"30 mA","300S":"300 mA S","300":"300 mA"}[R.cs.rcdG])+")":""}.`,
+      opt.rcd?`Diferencial próprio IDF1 de ${rcd.idn} mA${rcd.sel?" tipo S":""}: o inversor nunca fica debaixo de um 30 mA.`:"Sem diferencial próprio: a protecção fica a cargo do diferencial a montante.",
+      "Para a outra arquitectura (300 mA S geral e grupos de 30 mA), escolha «Q.G.E. remodelado» no separador 2."],true]);
+  if(opt.spdAc) out.push(["Descarregador AC",[`Tipo ${sy.lps?"1+2":"2"}, ${R.ph==1?"1P+N":"3P+N"}, Uc ≥ 275 V, a jusante do diferencial.`,"QFS (protecção de reserva) só se o fabricante do SPD a pedir; alguns já a têm incorporada.","PE do SPD curto e directo à barra de terra."]]);
+  const dcI=opt.isoDc==="int"&&opt.spdDc!=="ext";
+  out.push(["Lado DC",[dcI?"Seccionador e SPD DC internos do inversor, sem caixa DC.":"Caixa DC com "+[R.dc.some(d=>d.hasF)&&"fusíveis gPV",opt.isoDc==="ext"&&"seccionador",opt.spdDc==="ext"&&"SPD DC"].filter(Boolean).join(", ")+".",
+    +sy.Ldc<=10&&!dcI?`Cabo DC com ${fmt(+sy.Ldc,0)} m (≤ 10 m): pode usar o seccionador e o SPD internos do inversor, se a ficha os declarar (separador 2, Elementos do esquema).`:+sy.Ldc>10?`Cabo DC com ${fmt(+sy.Ldc,0)} m (> 10 m): confirme se precisa de SPD também junto aos painéis.`:null,
+    R.bat?(opt.batP?"FB: se a bateria tiver DC switch e protecção interna (ex.: Fox EP6), esse serve de FB e não é preciso outro.":"Bateria sem protecção DC externa no esquema: confirme a interna no manual."):null,
+    "Afixar o aviso «partes activas DC podem continuar sob tensão» (712.514)."].filter(Boolean)]);
+  if(R.isl) out.push(["Modo ilha",[
+    opt.npe?(R.box?"Ligação N–PE em ilha feita pela caixa de backup.":"Ligação N–PE em ilha: pelo inversor (confirmar no manual ou com o fabricante, ensaio em ilha no arranque) ou pelo contactor KNP externo. Nunca as duas.")
+      :"Sem ligação N–PE em ilha: os diferenciais deixam de proteger quando falta a rede.",
+    sw!=="none"&&R.bk?`Comutador ${sw==="ats"?"automático":"I-0-II"} ${R.ph==1?"2P":"4P"} com posição 0${R.rcdAfter?`, antes do ${rcdBk.idn} mA, que protege nas duas posições`:""}.`:null,
+    R.crit?"Os circuitos que passam para o quadro prioritário levam o seu neutro, separado da barra de neutros do Q.G.E.":null,
+    R.s5b?"Cortar a ponte entre o diferencial de entrada e o barramento dos circuitos: o barramento só é alimentado pelo comutador.":null,
+    R.bk?`Corrente de passagem do inversor: ${fmt(R.N*R.ibk,1)} A.`:null].filter(Boolean)]);
+  const simp=[R.ph==3?"Trifásico: cada traço L representa L1, L2 e L3 (aparelhos 4P).":null,R.N>1?`${R.N} inversores: desenhado um, com Q0 a alimentar o quadro FV; cada inversor tem o seu disjuntor (ver o esquema do quadro AC no separador 2).`:null,
+    "Esquema de princípio: confirme bornes, secções e definições no manual do inversor e da bateria.",R.cprod?"PM: contador de produção (totalizador), obrigatório acima de 4 kW.":null].filter(Boolean);
+  out.push(["Notas do desenho",simp]);
+  return out;
+}
+
+let QDDL=null;
+function qdRender(){
+  if($("#view-qd").hidden) return;
+  let R=null; try{ R=sysCalc(); }catch(e){ R=null; }
+  if(!R){ $("#qd-svg").innerHTML=`<div class="msg" style="margin:12px">Escolha primeiro uma combinação no separador Fotovoltaico.</div>`; $("#qd-notes").innerHTML=""; $("#qd-cfg").textContent=""; return; }
+  $("#qd-h").textContent=`Ligações dos quadros · ${R.code}`;
+  $("#qd-cfg").innerHTML=`${esc(topoName(R))}${R.qgeT?` · Q.G.E. ${R.gen?"remodelado (300 mA S geral)":"com diferencial próprio do inversor"}`:""}. ${R.N>1?R.N+" × ":""}${esc(invName(R.inv))}, ${R.e.n} × ${esc(modName(R.m))}${R.bat?", com bateria":""}.`;
+  $("#qd-svg").innerHTML=qdSvg(R).svg;
+  $("#qd-notes").innerHTML=qdNotes(R).map(([h,l,k])=>`<div class="card${k?" k":""}"><h3>${h}</h3><ul>${l.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("");
+}
+// PDF A3 ao baixo: folha 1 com o desenho, folha 2 com as notas
+async function qdPdf(){
+  const R=sysCalc(); if(!R||!QDDL) return; const btn=$("#qd-pdf"); btn.disabled=true; btn.textContent="A preparar…";
+  try{
+    const A3W=2480, A3H=1754, mm=A3W/420, {svg,W,H}=qdSvg(R);
+    const sheet=(title,n,tot)=>{ const c=document.createElement("canvas"); c.width=A3W; c.height=A3H; const x=c.getContext("2d");
+      x.fillStyle="#fff"; x.fillRect(0,0,A3W,A3H); x.strokeStyle="#18232b"; x.lineWidth=3; x.strokeRect(10*mm,10*mm,400*mm,277*mm);
+      x.fillStyle="#18232b"; x.font=`bold ${Math.round(6.5*mm)}px Arial`; x.fillText(title,16*mm,21*mm);
+      x.font=`${Math.round(3.4*mm)}px Arial`; x.fillStyle="#5d6b75";
+      x.fillText(`${R.N>1?R.N+" × ":""}${invName(R.inv)} · ${R.e.n} × ${modName(R.m)} · ${fmt(R.e.kWp,2)} kWp · ${topoName(R)}`,16*mm,28*mm);
+      const bx=290*mm, by=262*mm, bw=120*mm, bh=25*mm, rows=[["Projecto",sy.proj||"Instalação fotovoltaica"],["Desenho",title],["Data",new Date().toLocaleDateString("pt-PT")+`   ·   Folha ${n}/${tot}`]];
+      x.strokeStyle="#18232b"; x.lineWidth=2.5; x.strokeRect(bx,by,bw,bh); x.lineWidth=1.2;
+      rows.forEach((r,i)=>{ const y=by+i*bh/3; if(i){ x.beginPath(); x.moveTo(bx,y); x.lineTo(bx+bw,y); x.stroke(); }
+        x.fillStyle="#5d6b75"; x.font=`${Math.round(2.6*mm)}px Arial`; x.fillText(r[0],bx+2*mm,y+5.2*mm);
+        x.fillStyle="#18232b"; x.font=`${i<2?"bold ":""}${Math.round(3*mm)}px Arial`; x.fillText(String(r[1]).slice(0,58),bx+20*mm,y+5.4*mm); });
+      x.beginPath(); x.moveTo(bx+18*mm,by); x.lineTo(bx+18*mm,by+bh); x.stroke();
+      x.fillStyle="#5d6b75"; x.font=`${Math.round(2.4*mm)}px Arial`; x.fillText("Esquema de princípio segundo as RTIEBT e a IEC 60364-7-712. Confirmar nos manuais dos equipamentos.",16*mm,284*mm);
+      return {c,x}; };
+    const s1=sheet(`Ligações dos quadros · ${R.code}`,1,2);
+    const full=svg.replace("<svg ",`<svg xmlns="http://www.w3.org/2000/svg" `).replace(/(<svg[^>]*>)/,`$1<style>svg.qd{${QD_LIGHT}}${qdScope(QD_RULES,"svg.qd")}</style><rect width="100%" height="100%" fill="#fff"/>`);
+    const img=await new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(full); });
+    const ax=16*mm, ay=33*mm, aw=388*mm, ah=226*mm, sc=Math.min(aw/W,ah/H);
+    s1.x.drawImage(img,ax+(aw-W*sc)/2,ay,W*sc,H*sc);
+    const s2=sheet(`Ligações dos quadros · ${R.code} · notas`,2,2), x=s2.x; let y=42*mm; const colW=185*mm; let cx=16*mm;
+    const wrap=(t,w)=>{ const o=[]; let l=""; for(const wd of String(t).split(" ")){ const tt=l?l+" "+wd:wd; if(x.measureText(tt).width>w&&l){ o.push(l); l=wd; } else l=tt; } o.push(l); return o; };
+    for(const [h,l] of qdNotes(R)){
+      x.font=`bold ${Math.round(4*mm)}px Arial`; x.fillStyle="#18232b";
+      const need=8*mm+l.length*12*mm; if(y+need>255*mm&&cx<100*mm){ cx=215*mm; y=42*mm; }
+      x.fillText(h,cx,y); y+=7*mm; x.font=`${Math.round(3.1*mm)}px Arial`;
+      for(const it of l){ const ls=wrap(it.replace(/<[^>]+>/g,""),colW-6*mm); ls.forEach((t,k)=>{ x.fillText((k?"  ":"• ")+t,cx,y); y+=5*mm; }); y+=1.5*mm; }
+      y+=5*mm; }
+    const name=(sy.proj||"instalacao-fv").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase();
+    await QDDL.save({filename:`${name}-quadros-${R.code.toLowerCase()}.pdf`,data:makePdf([s1.c,s2.c],true)}); toast("PDF guardado.");
+  }catch(err){ if(err?.code!=="declined") toast(err?.code==="unavailable"?"Não é possível guardar ficheiros nesta vista.":"Não consegui gerar o PDF."); }
+  finally{ btn.disabled=false; btn.textContent="Exportar PDF"; }
+}
+document.addEventListener("click",e=>{
+  if(e.target.id==="qd-pdf"){ qdPdf(); return; }
+  if(e.target.id==="qd-go"){ showTab("sys"); window.scrollTo({top:0}); return; }
+});
+fvDownloads().then(d=>{ QDDL=d; $("#qd-pdf").hidden=!d; $("#qd-pdf-n").hidden=!!d; });
+{ const base=showTab; showTab=function(k){ base(k); if(k==="qd") qdRender(); }; }
+{ const t=(()=>{try{return localStorage.getItem("tab")}catch(e){return null}})(); if(t==="qd") showTab("qd"); }
+</script>

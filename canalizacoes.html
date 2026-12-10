@@ -688,7 +688,7 @@ label.btn{display:inline-flex;align-items:center}
 
     <div class="pv-out">
       <div class="panel sec"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline"><h2>Resumo</h2>
-        <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="sy-tocalc">Enviar cabos AC para Canalizações</button><button class="btn pri" id="sy-pdf" hidden>Exportar PDF</button></span></div>
+        <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="sy-tocalc">Enviar cabos AC para Canalizações</button><button class="btn" id="sy-pdf1" hidden title="Uma folha A4 só com o esquema unifilar e a legenda (titular, local, CPE, técnico), para anexar no portal da DGEG">Só unifilar (PDF)</button><button class="btn pri" id="sy-pdf" hidden>Exportar PDF</button></span></div>
         <p class="note" id="sy-pdf-n" hidden>Neste browser não é possível descarregar o PDF a partir da app.</p>
         <div class="kpis" id="sy-kpi"></div>
         <div id="sy-warn" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -868,7 +868,7 @@ label.btn{display:inline-flex;align-items:center}
     </div>
     <div class="pv-out">
       <div class="panel sec"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline"><h2>Documentos do processo</h2>
-        <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="doc-w-md" hidden>Memória (Word)</button><button class="btn" id="doc-w-tr" hidden>Termo (Word)</button><button class="btn pri" id="doc-pdf" hidden>Processo completo (PDF)</button></span></div>
+        <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="doc-w-md" hidden>Memória (Word)</button><button class="btn" id="doc-w-tr" hidden>Termo (Word)</button><button class="btn" id="doc-uni" hidden title="Uma folha A4 só com o esquema unifilar e a legenda preenchida com os dados abaixo">Esquema unifilar (PDF)</button><button class="btn pri" id="doc-pdf" hidden>Processo completo (PDF)</button></span></div>
         <p class="note" id="doc-dl-n" hidden>Neste browser não é possível descarregar ficheiros a partir da app.</p>
         <div class="kpis" id="doc-kpi"></div>
         <div id="doc-warn" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -2209,6 +2209,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="pv-next"){ showTab("sys"); window.scrollTo({top:0}); return }
   const c=e.target.closest("#sy-how .sy-card"); if(c){ syMark(c.dataset.c,false); return }
   if(e.target.id==="sy-pdf"){ sysPdf(); return }
+  if(e.target.id==="sy-pdf1"){ sysPdf1(e.target); return }
   if(e.target.id==="sy-go"){ e.preventDefault(); showTab("pv"); return }
   if(e.target.id==="sy-copy"){ const txt=[["Elemento","Especificação","Qtd."],...(sysRender.bom||[])].map(r=>r.join("\t")).join("\n");
     navigator.clipboard.writeText(txt).then(()=>toast("Lista copiada. Cole no Excel."),()=>toast("Não foi possível copiar neste navegador.")); return }
@@ -2329,26 +2330,35 @@ text{fill:#18232b;font-family:Arial,Helvetica,sans-serif;font-size:12px}text.m{f
 const svgPrint=svg=>svg.replace("<svg ",`<svg xmlns="http://www.w3.org/2000/svg" `).replace(/(<svg[^>]*>)/,`$1<style>${PDFCSS}</style><rect width="100%" height="100%" fill="#fff"/>`).replace(/var\(--([a-z-]+)\)/g,(m,k)=>PDFCOL[k]||"#000");
 const svgImg=svg=>new Promise((ok,ko)=>{const i=new Image(); i.onload=()=>ok(i); i.onerror=ko; i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svgPrint(svg));});
 const PW=2339, PH=1654, MM=PW/297;
-function pdfSheet(R,title,n,tot){
+// dados da legenda que vêm do separador Processo DGEG (titular, local, CPE, técnico); "—" quando faltam
+function pdfIdent(){ const d=typeof docS!=="undefined"?docS:null, t=d?.t||{}, i=d?.i||{}, e=d?.e||{};
+  const loc=[i.morada,[i.cp,i.local].filter(Boolean).join(" "),i.conc&&i.conc!==i.local?i.conc:""].filter(Boolean).join(", ");
+  return {tit:t.nome||"",loc,cpe:i.cpe||"",tec:e.nome?e.nome+(e.num?" · DGEG n.º "+e.num:""):"",emp:e.emp||"",miss:[!t.nome&&"titular",!i.morada&&"morada",!i.cpe&&"CPE",!e.nome&&"técnico",e.nome&&!e.num&&"n.º DGEG do técnico"].filter(Boolean)}; }
+function pdfSheet(R,title,n,tot,big=false){
   const c=document.createElement("canvas"); c.width=PW; c.height=PH; const x=c.getContext("2d");
   x.fillStyle="#fff"; x.fillRect(0,0,PW,PH); x.strokeStyle=PDFCOL.ink; x.lineWidth=3; x.strokeRect(10*MM,10*MM,277*MM,190*MM);
   x.fillStyle=PDFCOL.ink; x.font=`bold ${Math.round(5.6*MM)}px Arial`; x.fillText(title,15*MM,20*MM);
   x.font=`${Math.round(3.3*MM)}px Arial`; x.fillStyle=PDFCOL.muted;
   x.fillText(`${R.N>1?R.N+" × ":""}${invName(R.inv)} · ${R.e.n} × ${modName(R.m)} · ${fmt(R.e.kWp,2)} kWp · ${fmt(R.e.kWac,1)} kW AC · ${topoName(R)}`,15*MM,26*MM);
-  // legenda (carimbo)
-  const bx=167*MM, by=172*MM, bw=120*MM, bh=28*MM, rows=[["Projecto",sy.proj||"Instalação fotovoltaica"],["Desenho",title],["Local",`${pvLocShort()} · ${R.ph==1?"monofásica 230 V":"trifásica 400 V"} · regime TT${R.isl?" · "+(R.topo==="series"?"inversor em série":"caixa de backup"):""}`],["Data",new Date().toLocaleDateString("pt-PT")+`   ·   Folha ${n}/${tot}`]];
-  x.lineWidth=2.5; x.strokeRect(bx,by,bw,bh); x.lineWidth=1.2;
-  rows.forEach((r,i)=>{ const y=by+i*bh/4; if(i) {x.beginPath(); x.moveTo(bx,y); x.lineTo(bx+bw,y); x.stroke();}
-    x.fillStyle=PDFCOL.muted; x.font=`${Math.round(2.6*MM)}px Arial`; x.fillText(r[0],bx+2*MM,y+4.6*MM);
-    x.fillStyle=PDFCOL.ink; x.font=`${i<2?"bold ":""}${Math.round(3*MM)}px Arial`; x.fillText(String(r[1]).slice(0,60),bx+20*MM,y+4.8*MM); });
-  x.beginPath(); x.moveTo(bx+18*MM,by); x.lineTo(bx+18*MM,by+bh); x.stroke();
+  // legenda (carimbo); na folha do unifilar leva também titular, local, CPE e técnico, para valer sozinha (anexo no portal da DGEG)
+  const inst=`${R.ph==1?"monofásica 230 V":"trifásica 400 V"} · regime TT${R.isl?" · "+(R.topo==="series"?"inversor em série":"caixa de backup"):""}`, I=big?pdfIdent():null, dash=v=>v||"—";
+  const rows=big?[["Projecto",sy.proj||"Instalação fotovoltaica"],["Desenho",title],["Titular",dash(I.tit)],["Local",dash(I.loc||pvLocShort())],["CPE",dash(I.cpe)],["Instalação",`UPAC ${fmt(R.e.kWp,2)} kWp · ${fmt(R.e.kWac,1)} kW AC · ${inst}`],["Técnico resp.",dash(I.tec)+(I.emp?" · "+I.emp:"")],["Data",new Date().toLocaleDateString("pt-PT")+`   ·   Folha ${n}/${tot}`]]
+    :[["Projecto",sy.proj||"Instalação fotovoltaica"],["Desenho",title],["Local",`${pvLocShort()} · ${inst}`],["Data",new Date().toLocaleDateString("pt-PT")+`   ·   Folha ${n}/${tot}`]];
+  const rh=big?5.2*MM:7*MM, bw=big?150*MM:120*MM, bh=rows.length*rh, bx=287*MM-bw, by=200*MM-bh, kw=big?22*MM:18*MM;
+  x.strokeStyle=PDFCOL.ink; x.lineWidth=2.5; x.strokeRect(bx,by,bw,bh); x.lineWidth=1.2;
+  const fit=(t,w)=>{ t=String(t); if(x.measureText(t).width<=w) return t; while(t.length>1&&x.measureText(t+"…").width>w) t=t.slice(0,-1); return t+"…"; };
+  rows.forEach((r,i)=>{ const y=by+i*rh; if(i) {x.beginPath(); x.moveTo(bx,y); x.lineTo(bx+bw,y); x.stroke();}
+    x.fillStyle=PDFCOL.muted; x.font=`${Math.round((big?2.4:2.6)*MM)}px Arial`; x.fillText(r[0],bx+2*MM,y+rh*0.66);
+    x.fillStyle=PDFCOL.ink; x.font=`${i<2?"bold ":""}${Math.round((big?2.7:3)*MM)}px Arial`; x.fillText(fit(r[1],bw-kw-4*MM),bx+kw+2*MM,y+rh*0.68); });
+  x.beginPath(); x.moveTo(bx+kw,by); x.lineTo(bx+kw,by+bh); x.stroke();
   x.fillStyle=PDFCOL.muted; x.font=`${Math.round(2.4*MM)}px Arial`;
-  x.fillText("Pré-dimensionamento segundo as RTIEBT (secção 712) e a IEC 60364-7-712. Confirmar nas fichas e manuais dos equipamentos.",15*MM,196*MM);
+  if(big) [`Esquema unifilar da UPAC segundo as RTIEBT (secção 712) e a IEC 60364-7-712. Regime de neutro TT.`,`Características dos equipamentos conforme as respectivas fichas técnicas.`].forEach((t,i)=>x.fillText(t,15*MM,(192+i*4)*MM));
+  else x.fillText("Pré-dimensionamento segundo as RTIEBT (secção 712) e a IEC 60364-7-712. Confirmar nas fichas e manuais dos equipamentos.",15*MM,196*MM);
   return {c,x};
 }
 async function pdfDrawing(R,svg,title,n,tot,notes=[]){
-  const {c,x}=pdfSheet(R,title,n,tot), img=await svgImg(svg);
-  const ax=15*MM, ay=32*MM, aw=267*MM, ah=(notes.length?120:136)*MM, sc=Math.min(aw/img.width,ah/img.height);
+  const big=!notes.length&&title==="Esquema unifilar", {c,x}=pdfSheet(R,title,n,tot,big), img=await svgImg(svg);
+  const ax=15*MM, ay=32*MM, aw=267*MM, ah=(notes.length?120:big?124:136)*MM, sc=Math.min(aw/img.width,ah/img.height);
   x.drawImage(img,ax+(aw-img.width*sc)/2,ay,img.width*sc,img.height*sc);
   x.fillStyle=PDFCOL.ink; x.font=`${Math.round(2.8*MM)}px Arial`; notes.forEach((t,i)=>x.fillText(t,15*MM,(158+i*4.6)*MM));
   return c;
@@ -2462,7 +2472,19 @@ async function sysPdf(){
   }catch(err){ if(err?.code!=="declined") toast(err?.code==="unavailable"?"Não é possível guardar ficheiros nesta vista.":"Não consegui gerar o PDF."); }
   finally{ btn.disabled=false; btn.textContent="Exportar PDF"; }
 }
-fvDownloads().then(d=>{ SYDL=d; $("#sy-pdf").hidden=!d; $("#sy-pdf-n").hidden=!!d; });
+// só a folha do esquema unifilar, com a legenda completa: é o desenho que se anexa no portal da DGEG
+async function sysPdf1(btn){
+  const R=sysCalc(); if(!R||!SYDL) return; const t0=btn.textContent; btn.disabled=true; btn.textContent="A preparar…";
+  try{
+    sysRender.lazy=false; sysRender();
+    const page=await pdfDrawing(R,sysSvg(R),"Esquema unifilar",1,1);
+    const name=(sy.proj||pdfIdent().tit||"instalacao-fv").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").toLowerCase();
+    await SYDL.save({filename:`${name}-esquema-unifilar.pdf`,data:makePdf([page])});
+    const m=pdfIdent().miss; toast(m.length?`PDF guardado. Na legenda falta: ${m.join(", ")} (separador Processo DGEG).`:"PDF do esquema unifilar guardado.");
+  }catch(err){ if(err?.code!=="declined") toast(err?.code==="unavailable"?"Não é possível guardar ficheiros nesta vista.":"Não consegui gerar o PDF."); }
+  finally{ btn.disabled=false; btn.textContent=t0; }
+}
+fvDownloads().then(d=>{ SYDL=d; $("#sy-pdf").hidden=$("#sy-pdf1").hidden=!d; $("#sy-pdf-n").hidden=!!d; });
 syInit(); sysRender();
 </script>
 <script>
@@ -2499,7 +2521,7 @@ function prjApply(d){
   syInit(); pvInit(); editRestore(d.edit); pvSave(); prInit(); docInit(); prjUI();
 }
 function prjUI(){ $("#prj-name").value=sy.proj||""; $("#sy-proj").value=sy.proj||""; }
-function prjDlUI(){ $("#doc-w-md").hidden=$("#doc-w-tr").hidden=$("#doc-pdf").hidden=!PRDL; $("#doc-dl-n").hidden=!!PRDL; }
+function prjDlUI(){ $("#doc-w-md").hidden=$("#doc-w-tr").hidden=$("#doc-pdf").hidden=$("#doc-uni").hidden=!PRDL; $("#doc-dl-n").hidden=!!PRDL; }
 async function prjSave(){
   const d=prjData(), txt=JSON.stringify(d,null,1);
   if(!PRDL){ try{ await navigator.clipboard.writeText(txt); toast("Não foi possível descarregar. Copiei o projecto: cole num ficheiro .json."); }catch(e){ toast("Não foi possível descarregar o ficheiro neste browser."); } return; }
@@ -3009,7 +3031,7 @@ function docRender(force){
   $("#doc-warn").innerHTML=w.map(x=>`<div class="msg">${x}</div>`).join("");
   const st=(ok,t)=>`<span class="pill ${ok===true?"ok":ok===false?"warn":"na"}">${t}</span>`;
   $("#doc-list").innerHTML=[["Memória descritiva e justificativa",st(true,"Gerada"),"Word para editar e assinar; também no PDF do processo."],["Termo de responsabilidade",st(true,"Minuta gerada"),"Confira com o modelo do portal e assine."],
-    ["Esquema unifilar",st(true,"Gerado"),"No PDF do processo, com os quadros DC e AC."],["Lista de material e resumo do dimensionamento",st(true,"Gerados"),"No PDF do processo."],
+    ["Esquema unifilar",st(true,"Gerado"),"No PDF do processo, com os quadros DC e AC, ou sozinho com «Esquema unifilar (PDF)» (para anexar no portal)."],["Lista de material e resumo do dimensionamento",st(true,"Gerados"),"No PDF do processo."],
     ["Ficha técnica do módulo",D.m.source?st(true,"Link"):st(null,"Juntar"),D.m.source?`<a href="${esc(D.m.source)}" target="_blank" rel="noopener">ficha do fabricante</a>`:""],
     ["Ficha técnica e certificado do inversor",D.inv.source?st(true,"Link"):st(null,"Juntar"),(D.inv.source?`<a href="${esc(D.inv.source)}" target="_blank" rel="noopener">ficha do fabricante</a>. `:"")+(D.dm.lvl===2?"Consta da lista SERUP.":"Juntar certificado EN 50549-1 e declaração de conformidade.")],
     ...(D.bat?[["Ficha técnica da bateria",st(null,"Juntar"),`${esc(D.B.name||"Indique marca e modelo")}: capacidade útil, tensão nominal e compatibilidade com o inversor.`]]:[]),
@@ -3023,7 +3045,7 @@ document.addEventListener("input",e=>{ const m=(e.target.id||"").match(/^doc-([t
 document.addEventListener("click",e=>{
   const v=e.target.closest("#doc-view button"); if(v){ docS.view=v.dataset.v; docSave(false); docRender(); return }
   const c=e.target.closest("[data-cp]"); if(c){ const D=docData(); const r=fdRows(D)[+c.dataset.cp]; navigator.clipboard.writeText(r[1]).then(()=>toast(`${r[0]} copiado.`),()=>toast("Não foi possível copiar.")); return }
-  if(e.target.id==="doc-w-md") docWord("md"); if(e.target.id==="doc-w-tr") docWord("tr"); if(e.target.id==="doc-pdf") docPdf();
+  if(e.target.id==="doc-w-md") docWord("md"); if(e.target.id==="doc-w-tr") docWord("tr"); if(e.target.id==="doc-pdf") docPdf(); if(e.target.id==="doc-uni"&&typeof sysPdf1==="function") sysPdf1(e.target);
 });
 /* ---------- Word (.docx), montado aqui: XML + ZIP sem compressão ---------- */
 const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
