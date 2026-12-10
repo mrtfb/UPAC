@@ -251,7 +251,7 @@ function qdSvg(R){
   if(opt.earth){ wire("PE",[[pvX+290,pvY+31],[xR,pvY+31],[xR,yBus]]); dot("PE",xR,yBus); tx(xR-6,pvY+126,`molduras → PE ${R.pe} mm²`,"lbls","end"); }
   if(R.bat){ const fx=P.bP-24+7.5, fy=IB+50; let a=[P.bP,IB], b=[P.bN,IB];
     if(opt.batP){ const f=dev("FB",["Secc./fusível","DC bateria","(pode ser o","da bateria)"],(P.bP+P.bN)/2-34,fy,{sp:7.5,w:68}); wire("DCP",[a,f.tL]); wire("DCN",[b,f.tN]); a=f.bL; b=f.bN; }
-    const bx=DX+30, by=yBus+40, bw=250; enc(bx,by,bw,120,"Bateria",esc(inv.battery||"").slice(0,26));
+    const bx=DX+30, by=yBus+40, bw=250; enc(bx,by,bw,120,"Bateria",esc(batLbl(inv)).slice(0,26));
     tx(bx+14,by+52,"CAN / RS485 ao inversor","lbls"); tx(bx+14,by+68,"terra da bateria à barra PE","lbls");
     wire("DCP",[a,[a[0],yBus+16],[bx+60,yBus+16],[bx+60,by]]); wire("DCN",[b,[b[0],yBus+26],[bx+80,yBus+26],[bx+80,by]]);
     wire("PE",[[bx+bw,by+30],[xR,by+30],[xR,yBus]]); dot("PE",xR,yBus);
