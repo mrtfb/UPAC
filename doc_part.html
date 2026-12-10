@@ -191,7 +191,7 @@ label.btn{display:inline-flex;align-items:center}
     </div>
     <div class="pv-out">
       <div class="panel sec"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:baseline"><h2>Documentos do processo</h2>
-        <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="doc-w-md" hidden>Memória (Word)</button><button class="btn" id="doc-w-tr" hidden>Termo (Word)</button><button class="btn pri" id="doc-pdf" hidden>Processo completo (PDF)</button></span></div>
+        <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="doc-w-md" hidden>Memória (Word)</button><button class="btn" id="doc-w-tr" hidden>Termo (Word)</button><button class="btn" id="doc-uni" hidden title="Uma folha A4 só com o esquema unifilar e a legenda preenchida com os dados abaixo">Esquema unifilar (PDF)</button><button class="btn pri" id="doc-pdf" hidden>Processo completo (PDF)</button></span></div>
         <p class="note" id="doc-dl-n" hidden>Neste browser não é possível descarregar ficheiros a partir da app.</p>
         <div class="kpis" id="doc-kpi"></div>
         <div id="doc-warn" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -239,7 +239,7 @@ function prjApply(d){
   syInit(); pvInit(); editRestore(d.edit); pvSave(); prInit(); docInit(); prjUI();
 }
 function prjUI(){ $("#prj-name").value=sy.proj||""; $("#sy-proj").value=sy.proj||""; }
-function prjDlUI(){ $("#doc-w-md").hidden=$("#doc-w-tr").hidden=$("#doc-pdf").hidden=!PRDL; $("#doc-dl-n").hidden=!!PRDL; }
+function prjDlUI(){ $("#doc-w-md").hidden=$("#doc-w-tr").hidden=$("#doc-pdf").hidden=$("#doc-uni").hidden=!PRDL; $("#doc-dl-n").hidden=!!PRDL; }
 async function prjSave(){
   const d=prjData(), txt=JSON.stringify(d,null,1);
   if(!PRDL){ try{ await navigator.clipboard.writeText(txt); toast("Não foi possível descarregar. Copiei o projecto: cole num ficheiro .json."); }catch(e){ toast("Não foi possível descarregar o ficheiro neste browser."); } return; }
@@ -749,7 +749,7 @@ function docRender(force){
   $("#doc-warn").innerHTML=w.map(x=>`<div class="msg">${x}</div>`).join("");
   const st=(ok,t)=>`<span class="pill ${ok===true?"ok":ok===false?"warn":"na"}">${t}</span>`;
   $("#doc-list").innerHTML=[["Memória descritiva e justificativa",st(true,"Gerada"),"Word para editar e assinar; também no PDF do processo."],["Termo de responsabilidade",st(true,"Minuta gerada"),"Confira com o modelo do portal e assine."],
-    ["Esquema unifilar",st(true,"Gerado"),"No PDF do processo, com os quadros DC e AC."],["Lista de material e resumo do dimensionamento",st(true,"Gerados"),"No PDF do processo."],
+    ["Esquema unifilar",st(true,"Gerado"),"No PDF do processo, com os quadros DC e AC, ou sozinho com «Esquema unifilar (PDF)» (para anexar no portal)."],["Lista de material e resumo do dimensionamento",st(true,"Gerados"),"No PDF do processo."],
     ["Ficha técnica do módulo",D.m.source?st(true,"Link"):st(null,"Juntar"),D.m.source?`<a href="${esc(D.m.source)}" target="_blank" rel="noopener">ficha do fabricante</a>`:""],
     ["Ficha técnica e certificado do inversor",D.inv.source?st(true,"Link"):st(null,"Juntar"),(D.inv.source?`<a href="${esc(D.inv.source)}" target="_blank" rel="noopener">ficha do fabricante</a>. `:"")+(D.dm.lvl===2?"Consta da lista SERUP.":"Juntar certificado EN 50549-1 e declaração de conformidade.")],
     ...(D.bat?[["Ficha técnica da bateria",st(null,"Juntar"),`${esc(D.B.name||"Indique marca e modelo")}: capacidade útil, tensão nominal e compatibilidade com o inversor.`]]:[]),
@@ -763,7 +763,7 @@ document.addEventListener("input",e=>{ const m=(e.target.id||"").match(/^doc-([t
 document.addEventListener("click",e=>{
   const v=e.target.closest("#doc-view button"); if(v){ docS.view=v.dataset.v; docSave(false); docRender(); return }
   const c=e.target.closest("[data-cp]"); if(c){ const D=docData(); const r=fdRows(D)[+c.dataset.cp]; navigator.clipboard.writeText(r[1]).then(()=>toast(`${r[0]} copiado.`),()=>toast("Não foi possível copiar.")); return }
-  if(e.target.id==="doc-w-md") docWord("md"); if(e.target.id==="doc-w-tr") docWord("tr"); if(e.target.id==="doc-pdf") docPdf();
+  if(e.target.id==="doc-w-md") docWord("md"); if(e.target.id==="doc-w-tr") docWord("tr"); if(e.target.id==="doc-pdf") docPdf(); if(e.target.id==="doc-uni"&&typeof sysPdf1==="function") sysPdf1(e.target);
 });
 /* ---------- Word (.docx), montado aqui: XML + ZIP sem compressão ---------- */
 const CRC=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
