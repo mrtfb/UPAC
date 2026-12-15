@@ -1891,15 +1891,20 @@ function sysSvg(R){
   const acLine=(k,C,y,L0,lab)=>g(k,hit(x+15,y-34,150,58)+sl(x+75,y,nc,"")+T(x+90,y-14,`${esc(C.c.des)} ${C.r.form}`,"mo","middle")+T(x+90,y+22,`${fmt(L0,0)} m${lab?" · "+lab:""}`,"m","middle"));
   s+=acLine("ac-cable",ac,yG,sy.Lac,methLabel(sy.met)); x+=165;
   const xP0=x; // início do grupo de protecções (onde ficam fisicamente: Q.G.E., quadro FV ou quadro de protecção)
+  // contador de produção: com um inversor fica no mesmo quadro, a jusante do disjuntor do inversor (como na vista dos quadros, 2b), e nunca no caminho do bypass
+  const cprodS=()=>{ s+=g("cprod",hit(x+6,yG-34,60,84)+`<rect class="bx" x="${x+16}" y="${yG-13}" width="40" height="26" rx="2"/>`+`<rect class="bx" x="${x+19}" y="${yG-10}" width="34" height="20" rx="1" stroke-width="1"/>`+T(x+36,yG+4,"kWh","m","middle")+
+      T(x+36,yG+30,"Contador","m","middle")+T(x+36,yG+43,"de produção","m","middle")+T(x+36,yG-20,R.cpNeed?"> 4 kW":"opcional","m","middle")); x+=72; };
+  if(R.cprod&&N==1) cprodS();
   if(opt.spdAc){ s+=g("spd-ac",hit(x+10,yG-20,40,74)+`<circle cx="${x+30}" cy="${yG}" r="2.5" fill="var(--ink)"/>`+spdS(x+30,yG,"")+T(x+44,yG+30,`SPD AC T${sy.lps?"1+2":"2"}`,"m")); x+=84; }
   s+=mcbS("mcb",x+33,yG,`${ac.c.In} A ${sy.curve}`,ph==1?"2P":"4P"); x+=62;
+  const xTap=x+2; // derivação do bypass: a jusante do diferencial do lado da rede e a montante do disjuntor do inversor
   if(opt.rcd){ const w=rcd.sel?(rcd.type.length>16?56:44):33; s+=rcdS("rcd",x+w,yG,`${rcd.idn} mA${rcd.gen?" geral":""}`,`${rcd.In} A ${rcd.poles}`,rcd.sel?`tipo ${rcd.type.replace(", selectivo (S)","")} · S`:`tipo ${rcd.type}`); x+=2*w-4; }
   if(N==1){ const lab=R.pre?"Quadro FV":R.gen?"No Q.G.E. (dif. geral 300 mA S comum)":topo==="grid"?"No Q.G.E., antes do dif. geral":topo==="series"&&!R.s5b?"Quadro de protecção AC":"No Q.G.E.";
     s+=`<rect x="${xP0+2}" y="${yG-44}" width="${x-xP0+4}" height="${yG+64-(yG-44)}" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="6 4" rx="5"/>`+T(xP0+8,yG+78,lab,"m"); x+=24; }
   if(N>1){ const x0=x+10; s+=g("feeder",L(x0,yG-30,x0,yG+30)+T(x0,yG-38,"Quadro FV","m","middle")+hit(x0+20,yG-34,120,58)+sl(x0+70,yG,nc,"")+T(x0+90,yG-14,`${esc(fd.c.des)} ${fd.r.form}`,"mo","middle")+T(x0+90,yG+22,`${fmt(sy.Lf,0)} m`,"m","middle")+
       gap(x0+168,yG)+brk(x0+168,yG,"",true)+T(x0+168,yG-20,`${fd.c.In} A`,"mo","middle")); x=x0+195; }
-  if(R.cprod){ s+=g("cprod",hit(x+6,yG-34,60,84)+`<rect class="bx" x="${x+16}" y="${yG-13}" width="40" height="26" rx="2"/>`+`<rect class="bx" x="${x+19}" y="${yG-10}" width="34" height="20" rx="1" stroke-width="1"/>`+T(x+36,yG+4,"kWh","m","middle")+
-      T(x+36,yG+30,"Contador","m","middle")+T(x+36,yG+43,"de produção","m","middle")+T(x+36,yG-20,R.cpNeed?"> 4 kW":"opcional","m","middle")); x+=72; }
+  const xs0By=x-8; // com vários inversores o bypass deriva a montante de Q0 (sem passar pelo contador de produção)
+  if(R.cprod&&N>1) cprodS();
   const meterS=x=>g("meter",hit(x+8,yG-24,56,60)+`<rect class="bx" x="${x+20}" y="${yG-12}" width="32" height="24" rx="2"/>`+T(x+36,yG+4,"kWh","m","middle")+T(x+36,yG+28,"Medidor","m","middle")+
       `<path class="l" d="M${x+36} ${yG-12} V${top+12} H730" stroke-dasharray="4 3"/>`+T(x+30,top+6,"RS485 → inversor","m","end"));
   if(meter&&topo==="series"){ s+=meterS(x); x+=72; }
@@ -1933,8 +1938,10 @@ function sysSvg(R){
   if(bk){ const xS=xe+40, xL=sw!=="none"?xe+130+(R.rcdAfter?95:0):xe+20;
     s+=L(730,yB,sw!=="none"?xS-12:xL,yB);
     if(sw!=="none"){
-      s+=g("sw",hit(xS-26,yG+38,52,yB-yG+10)+L(xS-2,yG+38,xS-2,yB-16)+`<circle cx="${xS-2}" cy="${yB-16}" r="2.5" fill="var(--ink)"/><circle cx="${xS-12}" cy="${yB}" r="2.5" fill="var(--ink)"/>`+
-        L(xS+12,yB,xS-6,yB-10)+L(xS+12,yB,xL,yB)+T(xS-6,yB-22,"I","m","end")+T(xS-16,yB-6,"II","m","end")+T(xS-10,(yG+38+yB-16)/2+4,"bypass","m","end")+
+      // o bypass deriva a seguir ao diferencial do lado da rede (protegido pelo corte geral e por esse diferencial), não da rede antes das protecções
+      const yBy=yG+52, xT=N==1?xTap:xs0By;
+      s+=g("sw",hit(xS-26,yBy-6,52,yB-yBy+16)+`<path class="l" d="M${xT} ${yG} V${yBy} H${xS-2} V${yB-16}"/>`+`<circle cx="${xT}" cy="${yG}" r="3" fill="var(--ink)"/>`+`<circle cx="${xS-2}" cy="${yB-16}" r="2.5" fill="var(--ink)"/><circle cx="${xS-12}" cy="${yB}" r="2.5" fill="var(--ink)"/>`+
+        L(xS+12,yB,xS-6,yB-10)+L(xS+12,yB,xL,yB)+T(xS-6,yB-22,"I","m","end")+T(xS-16,yB-6,"II","m","end")+T(xS-8,(yBy+yB-16)/2+4,"bypass","m","end")+
         T(xS+10,yB+22,sw==="ats"?"Comutador automático":"Comutador I-0-II","m","middle")+T(xS+10,yB+36,sw==="ats"?"(caixa de backup)":"(bypass manual)","m","middle"));
       if(R.rcdAfter) s+=rcdS("rcd-bk",xe+155,yB,`${rcdBk.idn} mA`,`${rcdBk.In} A ${rcdBk.poles}`,R.s5b?"novo, tipo A":"tipo A");
     }
@@ -1961,7 +1968,7 @@ function sysRender(){
   $("#sy-Lf-w").hidden=N<2; $("#sy-sep-w").hidden=!sy.lps;
   $("#sy-svg").innerHTML=sysSvg(R); $("#sy-dcbox").innerHTML=R.hasDcBox?sysDcBox(R):""; $("#sy-dcbox").closest(".panel").hidden=!R.hasDcBox; $("#sy-acbox").innerHTML=sysAcBox(R);
   $("#sy-acbox-n").innerHTML=[`X = bornes`,`Q = disjuntor (× nas fases)`,(opt.rcd||rcdBk)?`ID = diferencial (o toro envolve fases e neutro)`:"",opt.spdAc?`FV1 = descarregador AC ${ph==1?"1+1":"3+1"}`:"",N>1?`Q0 = disjuntor geral do quadro FV`:"",
-    bk?`QB / IDB = protecções da saída ${topo==="eps"?"EPS":"backup"}`:"",sw==="man"?"SC = comutador manual I-0-II (I = rede directa, 0 = desligado, II = pelo inversor)":sw==="ats"?"KA = comutador automático (caixa de backup)":"",R.cprod?`contador de produção a jusante deste quadro${R.cpNeed?" (obrigatório, > 4 kW)":""}, ver unifilar`:""].filter(Boolean).join(" · ")+`. Afixe no Q.G.E. e junto ao contador o aviso de dupla alimentação (instalação com produção própria).`;
+    bk?`QB / IDB = protecções da saída ${topo==="eps"?"EPS":"backup"}`:"",sw==="man"?`SC = comutador manual I-0-II (I = rede directa, derivada a jusante do diferencial de entrada e a montante do disjuntor do inversor; 0 = desligado; II = pelo inversor)`:sw==="ats"?"KA = comutador automático (caixa de backup)":"",R.cprod?`contador de produção a jusante deste quadro${R.cpNeed?" (obrigatório, > 4 kW)":""}, ver unifilar`:""].filter(Boolean).join(" · ")+`. Afixe no Q.G.E. e junto ao contador o aviso de dupla alimentação (instalação com produção própria).`;
   $("#sy-dcbox-n").innerHTML=[`X = bornes de entrada e saída`,dc.some(d=>d.hasF)?"F = fusíveis gPV nos dois pólos":"",opt.spdDc==="ext"?"FV = descarregador DC ligado em Y (+/PE e −/PE)":"",opt.isoDc==="ext"?"Q = seccionador DC bipolar com corte em carga":""].filter(Boolean).join(" · ")+
     `.${opt.isoDc==="int"?" Seccionador DC: o integrado no inversor.":""}${opt.spdDc==="int"?" Descarregador DC: o integrado no inversor.":""}`;
   const warn=[];
@@ -2033,7 +2040,7 @@ function sysRender(){
     ...(bk?[["Cabo da saída backup",`${bkC.c.des} ${bkC.r.form}, porta ${topo==="eps"?"EPS":"BACKUP"} → ${R.s5b?"comutador e barramento dos circuitos do Q.G.E.":topo==="series"?"Q.G.E. da casa":"quadro de cargas prioritárias"}`,`${fmt(syLbk(),0)} m`],
       ["Disjuntor da saída backup",`${pol} ${bkC.c.In} A curva ${sy.curve}`,"1"],
       ...(rcdBk?[[R.crit?"Diferencial do quadro prioritário":R.s5b?"Diferencial 30 mA novo (a jusante do BACKUP)":"Diferencial da saída backup",`${rcdBk.poles} ${rcdBk.In} A, ${rcdBk.idn} mA, tipo ${rcdBk.type}${R.crit?" (ou um por grupo de circuitos, como no Q.G.E.)":""}`,"1"]]:[]),
-      ...(sw!=="none"?[[sw==="ats"?"Comutador automático":"Comutador de bypass",sw==="ats"?`Caixa de backup / comutador automático rede–inversor ${ph==1?"2P":"4P"} ≥ ${Math.max(bkC.c.In,ac.c.In)} A (o do fabricante, se existir)`:`Comutador manual I-0-II ${ph==1?"2P":"4P"} ≥ ${Math.max(bkC.c.In,ac.c.In)} A, com encravamento (nunca liga rede e saída backup em paralelo)`,"1"]]:[])]:[]),
+      ...(sw!=="none"?[[sw==="ats"?"Comutador automático":"Comutador de bypass",sw==="ats"?`Caixa de backup / comutador automático rede–inversor ${ph==1?"2P":"4P"} ≥ ${Math.max(bkC.c.In,ac.c.In)} A (o do fabricante, se existir)`:`Comutador manual I-0-II ${ph==1?"2P":"4P"} ≥ ${Math.max(bkC.c.In,ac.c.In)} A, com encravamento (nunca liga rede e saída backup em paralelo); entrada I derivada a jusante do diferencial de entrada`,"1"]]:[])]:[]),
     ...(R.box?[["Caixa de backup",`Do fabricante do inversor (ex.: Fox ESS Backup Box), ${ph==1?"monofásica":"trifásica"}, contactor ≥ disjuntor geral da casa${R.pc?` (${fmt(R.Ipc,0)} A)`:""}, com ligação N–PE em ilha${meter?" e TI/medidor":""}`,"1"]]:[]),
     ...(opt.newE?[["Eléctrodo de terra",`Vareta de aço cobreado ≥ 2 m (ou chapa/fita), ligador e caixa de visita, para RA ≤ ${fmt(rcd.RAmax,0)} Ω`,"1"]]:[]),
     ["Ligação equipotencial",`Cobre verde-amarelo ${pe} mm² às estruturas e molduras dos painéis`,"—"],
@@ -2097,12 +2104,12 @@ function sysRender(){
     pre:`O inversor liga a um quadro FV próprio, alimentado por uma derivação na entrada da instalação, a jusante do equipamento de contagem e a montante do Q.G.E. O Q.G.E. fica como está. Boa solução quando o Q.G.E. está cheio, é antigo ou não tem espaço antes do diferencial geral. O troço da derivação até ao quadro FV é curto e fica protegido pelo aparelho a montante (DCP / disjuntor de entrada). Quando falta a rede o inversor desliga (anti-ilha) e a casa fica sem energia.`,
     eps:`Caixa de backup (tipo Fox ESS Backup Box) entre a rede e a instalação. Com rede, a casa e o inversor ficam ligados à rede como num sistema normal. Quando a rede falha, o contactor da caixa abre e separa a instalação da rede; o inversor passa a funcionar em ilha pela mesma ligação e continua a alimentar a casa toda, a partir dos painéis${R.bat?" e da bateria":""}. Quando a rede volta, a caixa volta a fechar. Em ilha, as cargas ficam limitadas à potência do inversor.`,
     crit:`O inversor fica em série só com uma parte da casa: um circuito próprio do Q.G.E. (a seguir ao geral) alimenta a porta GRID, e a saída BACKUP alimenta um quadro de cargas prioritárias com os circuitos escolhidos (frigorífico, iluminação, tomadas de serviço…). O resto da casa continua directo na rede. Com rede, as cargas prioritárias recebem através do relé interno do inversor (até à corrente de passagem); sem rede, o inversor isola-se e alimenta só esse quadro, a partir dos painéis${R.bat?" e da bateria":""}. A potência contratada da casa não fica limitada pelo inversor. Os circuitos que passam para o quadro prioritário levam o seu próprio neutro: não podem partilhar o barramento de neutro do Q.G.E.`,
-    series:R.s5b?`Variante S5b, tudo dentro do Q.G.E.: a seguir ao corte geral, o diferencial de entrada (300 mA tipo S) e um disjuntor alimentam a porta GRID; a saída BACKUP volta ao Q.G.E. pelo comutador I-0-II e por um diferencial de 30 mA novo, que alimenta o barramento de todos os circuitos. A ponte entre o diferencial de entrada e o barramento é cortada. Com rede, a casa recebe através do relé interno do inversor (até à corrente de passagem); sem rede, o inversor isola-se e alimenta a casa toda a partir dos painéis${R.bat?" e da bateria":""}, e o 30 mA novo é o único diferencial que protege a casa. As cargas ficam limitadas à corrente de passagem e, em ilha, à potência do inversor.`:`O inversor fica em série entre a rede e a casa (S5): a rede entra, por um quadro de protecção próprio, na porta GRID e todo o Q.G.E. da casa é alimentado pela saída BACKUP. Com rede, a energia passa pelo relé interno do inversor (até à corrente de passagem); sem rede, o inversor isola-se da rede e alimenta a casa toda a partir dos painéis e da bateria. As cargas da casa ficam limitadas à corrente de passagem e, em ilha, à potência do inversor.`}[topo];
+    series:R.s5b?`Variante S5b, tudo dentro do Q.G.E.: a seguir ao corte geral, o diferencial de entrada (300 mA tipo S) e um disjuntor alimentam a porta GRID; a saída BACKUP volta ao Q.G.E. pelo comutador I-0-II e por um diferencial de 30 mA novo, que alimenta o barramento de todos os circuitos. A entrada I (bypass) do comutador deriva a seguir ao diferencial de entrada, em paralelo com o disjuntor do inversor, por isso também fica protegida pelo corte geral e pelo 300 mA S. A ponte entre o diferencial de entrada e o barramento é cortada. Com rede, a casa recebe através do relé interno do inversor (até à corrente de passagem); sem rede, o inversor isola-se e alimenta a casa toda a partir dos painéis${R.bat?" e da bateria":""}, e o 30 mA novo é o único diferencial que protege a casa. As cargas ficam limitadas à corrente de passagem e, em ilha, à potência do inversor.`:`O inversor fica em série entre a rede e a casa (S5): a rede entra, por um quadro de protecção próprio, na porta GRID e todo o Q.G.E. da casa é alimentado pela saída BACKUP. Com rede, a energia passa pelo relé interno do inversor (até à corrente de passagem); sem rede, o inversor isola-se da rede e alimenta a casa toda a partir dos painéis e da bateria. As cargas da casa ficam limitadas à corrente de passagem e, em ilha, à potência do inversor.`}[topo];
   const recTxt=`<p class="note">${R.code===topoCode(R.rec.topo,R.rec.ser)?"<strong>É a ligação recomendada</strong> para a situação da casa indicada":`<strong>A recomendada para a situação da casa seria ${topoCode(R.rec.topo,R.rec.ser)}</strong> (${TOPO[R.rec.topo]})`}: ${R.rec.why.join("; ")}.${sy.topo==="auto"||!sy.topo?" Escolhida automaticamente; pode mudar no painel da esquerda.":""}</p>`;
   const topoCard=card("topo","Tipo de ligação",topoName(R),`<p class="note">${topoTxt}</p>${R.isl?`<p class="note">Em regime TT, em modo ilha o neutro da saída backup tem de ser ligado à terra (ligação N–PE), senão os diferenciais não funcionam: ${opt.npe?"o inversor (relé N–PE interno) ou a caixa de backup fazem essa ligação só enquanto estão isolados da rede; confirme no manual":"<strong>marcou que não há ligação N–PE</strong>; confirme a solução do fabricante"}. ${R.box?"O contactor da caixa garante que a casa nunca fica ligada à rede enquanto o inversor está em ilha.":"A rede e a saída backup nunca podem ficar ligadas em paralelo"}${sw==="man"?": o comutador I-0-II tem posição 0 e encravamento":""}.</p>`:""}${recTxt}`);
   const bkCard=bk?acCard("bk",R.s5b?"Saída backup → barramento do Q.G.E.":topo==="series"?"Saída backup → Q.G.E. da casa":"Saída backup → quadro de cargas prioritárias",bkC,N*R.ibkG,`Corrente = corrente máxima da saída backup / de passagem do inversor (${(sy.ibk||{})[invName(inv)]?"valor indicado por si":+inv.ibk_max?`${fmt(ibk,1)} A, da ficha do fabricante`:`não indicada: usei a corrente AC do inversor, ${fmt(iac,1)} A; ponha o valor da ficha`})${N>1?` × ${N} inversores`:""}${R.ibkG<ibk-0.05?`, limitada a ${fmt(R.Ipc,1)} A pelo disjuntor geral da casa (${fmt(R.pc,2)} kVA)`:""}. O disjuntor QB protege este cabo${topo==="series"?" e limita o que a casa pode pedir; o disjuntor geral da casa deve ser igual ou menor":" e limita o que as cargas prioritárias podem pedir"}.${topo==="series"&&!R.s5b&&!rcdBk?" Sem diferencial próprio: este troço até à entrada do Q.G.E. tem de ser executado em classe II (cabo em tubo isolante ou de dupla isolação, quadro classe II). Se passar em caminho de cabos metálico ou chegar a um quadro metálico, ponha o diferencial da saída backup (opção à esquerda).":""}`):"";
   const rcdBkCard=rcdBk?card("rcd-bk",R.crit?"Diferencial do quadro prioritário":R.s5b?"Diferencial 30 mA novo (a jusante do BACKUP)":"Diferencial da saída backup",`${rcdBk.poles} ${rcdBk.In} A · ${rcdBk.idn} mA · tipo ${rcdBk.type}`,`<p class="note">${R.s5b?`Na S5b o diferencial de entrada passa para o lado da rede (porta GRID), por isso os circuitos da casa precisam de um 30 mA tipo A novo, a jusante da saída BACKUP${sw!=="none"?" e do comutador, para proteger nas duas posições (rede directa e inversor)":""}, antes do barramento (RTIEBT 415.1). Em ilha é o único diferencial que protege a casa, e funciona porque o neutro é ligado à terra pela ligação N–PE. Com rede fica selectivo com o ${rcd.idn} mA S de entrada. Se a casa tinha vários 30 mA por grupo de circuitos, mantêm-se e este pode ser dispensado só se todos os circuitos ficarem debaixo deles.`:rcdBk.sel?`Fica a montante dos diferenciais de 30 mA que já existem no Q.G.E. da casa, por isso deve ser selectivo (tipo S) e de sensibilidade maior. Protege o cabo da saída backup e, com a ligação N–PE em ilha, continua a funcionar sem rede.`:`O quadro de cargas prioritárias alimenta circuitos finais com tomadas, que deixam de estar debaixo dos diferenciais do Q.G.E., por isso leva os seus próprios 30 mA tipo A (RTIEBT 415.1), um ou mais por grupo de circuitos como no Q.G.E. Com rede, ficam selectivos com o ${rcd.idn} mA S do circuito do inversor; em ilha funcionam porque o neutro é ligado à terra pela ligação N–PE. Os neutros destes circuitos ficam separados dos do Q.G.E.`}</p><div class="eq">Calibre ≥ disjuntor QB: ${bkC.c.In} A → <span class="r">${rcdBk.In} A</span></div>`):"";
-  const swCard=bk?card("sw",sw==="ats"?"Comutador automático":sw==="man"?"Comutador de bypass":"Sem comutador",sw==="none"?"Não incluído":`${ph==1?"2P":"4P"} ≥ ${Math.max(bkC.c.In,ac.c.In)} A`,`<p class="note">${sw==="man"?`Comutador manual I-0-II, com corte de todos os condutores incluindo o neutro. Na posição I as cargas${topo==="series"?" da casa":" prioritárias"} recebem directamente da rede (inversor fora, para manutenção ou avaria); na II recebem pela saída backup. A posição 0 garante que a rede e a saída backup nunca ficam ligadas entre si.`:sw==="ats"?`Comutador automático (caixa de backup): com rede, as cargas críticas recebem da rede; quando a rede falha, passa para a saída EPS. Use a caixa do fabricante se existir, com encravamento eléctrico e mecânico.`:`Sem comutador, as cargas ${topo==="series"?"da casa":"prioritárias"} dependem sempre do inversor.`}</p>`):"";
+  const swCard=bk?card("sw",sw==="ats"?"Comutador automático":sw==="man"?"Comutador de bypass":"Sem comutador",sw==="none"?"Não incluído":`${ph==1?"2P":"4P"} ≥ ${Math.max(bkC.c.In,ac.c.In)} A`,`<p class="note">${sw==="man"?`Comutador manual I-0-II, com corte de todos os condutores incluindo o neutro. Na posição I as cargas${topo==="series"?" da casa":" prioritárias"} recebem directamente da rede (inversor fora, para manutenção ou avaria); na II recebem pela saída backup. A entrada I deriva ${opt.rcd?`a jusante do diferencial do lado da rede (${rcd.idn} mA${rcd.sel?" S":""})`:"a jusante do corte geral"} e a montante do disjuntor do inversor${R.cprod?" e do contador de produção":""}, com condutores da secção da entrada, protegidos pelo corte geral. A posição 0 garante que a rede e a saída backup nunca ficam ligadas entre si.`:sw==="ats"?`Comutador automático (caixa de backup): com rede, as cargas críticas recebem da rede; quando a rede falha, passa para a saída EPS. Use a caixa do fabricante se existir, com encravamento eléctrico e mecânico.`:`Sem comutador, as cargas ${topo==="series"?"da casa":"prioritárias"} dependem sempre do inversor.`}</p>`):"";
   const boxCard=R.box?card("bkbox","Caixa de backup",`${ph==1?"Monofásica":"Trifásica"} · ≥ ${R.pc?fmt(R.Ipc,0)+" A":"disjuntor geral"}`,`<p class="note">Fica entre o contador E-REDES e o Q.G.E. da casa. Use a caixa do fabricante do inversor (por exemplo Fox ESS Backup Box), que comunica com o inversor e faz a separação da rede e a ligação N–PE em ilha. O contactor deve ter calibre igual ou superior ao disjuntor geral da instalação.</p>`):"";
   const cprodCard=R.cprod||R.cpNeed?card("cprod","Contador de produção (totalizador)",R.cprod?`${ph==1?"Monofásico":"Trifásico"} · telecontagem${R.cpNeed?" · obrigatório":""}`:"Retirado (obrigatório!)",`<p class="note"><strong>Regra:</strong> é obrigatória a contagem da energia total produzida pela UPAC quando a instalação está ligada à RESP e a potência instalada é <strong>superior a 4 kW</strong> (${CPROD_LEI}); com 4,00 kW certos ainda não é. A potência instalada é a potência nominal de saída dos inversores (art. 3.º, al. fff)), não a potência de pico dos painéis: aqui ${N>1?N+" × ":""}${fmt(+inv.pac_kw,2)} kW = <strong>${fmt(R.Pinst,2)} kW</strong>${R.e&&R.e.kWp?` (gerador ${fmt(R.e.kWp,2)} kWp)`:""}. Conta também com injecção zero, desde que a instalação esteja ligada à rede.</p>
     <div class="eq">${fmt(R.Pinst,2)} kW ${R.cpNeed?"&gt;":"≤"} 4 kW → <span class="r">${R.cpNeed?"obrigatório":"não obrigatório"}</span></div>
@@ -2313,7 +2320,7 @@ function sysAcBox(R){
     if(sw!=="none"){ const x0=xs[0]-14, x1=xs[nc-1]+14, h=nc==2?36:48;
       s+=g("sw",`<rect class="bx" x="${x0}" y="${ySw-h/2}" width="${x1-x0}" height="${h}" rx="3"/>`+T((x0+x1)/2,ySw+4,sw==="ats"?"ATS":"I-0-II","mo","middle")+
         xs.map((x,i)=>{ const y=ySw-h/2+8+i*((h-16)/(nc-1)); return L(x1,y,xR-5,y,cls(i))+term(xR,y)+T(xR+10,y+4,names[i],"m"); }).join("")+
-        T(xR,ySw-h/2-12,"XR ← rede","m","middle")+T(xR,ySw+h/2+16,"(bypass)","m","middle")+T(x0-6,ySw-h/2-4,sw==="ats"?"KA":"SC","m","end"));
+        T(xR,ySw-h/2-12,`XR ← a jusante de ${opt.rcd?(rcd.gen?"ID0":"ID1"):"corte geral"}`,"m","middle")+T(xR,ySw+h/2+16,"(bypass, posição I)","m","middle")+T(x0-6,ySw-h/2-4,sw==="ats"?"KA":"SC","m","end"));
     }
     s+=T((xs[0]+xpe)/2,yOut+46,`→ ${R.s5b?"barramento dos circuitos":topo==="series"?"Q.G.E. da casa":"quadro de cargas prioritárias"} · ${esc(bkC.c.des)} ${bkC.r.form}`,"m","middle");
     xPEend=xpe+40;
@@ -2402,11 +2409,11 @@ function syDoc(R){
   const {N,ph,ac,rcd,spd,dc,m,topo,bk,bkC,rcdBk,sw,meter,opt,ibk}=R, fx=(v,d=1)=>fmt(v,d), lst=a=>{a=a.filter(Boolean); return a.length>1?a.slice(0,-1).join(", ")+" e "+a[a.length-1]:a[0]}, ao=t=>String(t).replace("selectivo","seletivo"), pol=ph==1?"1P+N":"3P+N", cada=N>1?", um por inversor":"";
   const anyF=dc.some(d=>d.hasF);
   const desc=(topo==="crit"
-    ?`O inversor híbrido liga em série com uma parte da instalação de utilização (cargas prioritárias): um circuito próprio do quadro geral (Q.G.E.), ${R.gen?`a jusante do interruptor diferencial geral (${rcd.idn} mA, tipo ${ao(rcd.type)}, alimentável pelos dois lados, que serve de aparelho geral), com ${lst(["disjuntor",opt.spdAc&&"descarregador de sobretensões"])} e sem diferencial próprio,`:`a jusante do aparelho geral, com ${lst(["disjuntor",opt.rcd&&(rcd.sel?"diferencial seletivo":"diferencial"),opt.spdAc&&"descarregador de sobretensões"])},`} alimenta a porta de rede (GRID) do inversor, e a saída de socorro (BACKUP) alimenta um quadro de cargas prioritárias com os circuitos escolhidos. Os restantes circuitos continuam alimentados diretamente pela rede. Com a rede presente, as cargas prioritárias são alimentadas através do inversor até ${fx(N*ibk,1)} A; na falta da rede, o inversor separa-se da RESP e alimenta apenas o quadro de cargas prioritárias em modo isolado, a partir do gerador fotovoltaico${R.bat?" e da bateria":""}. Os circuitos transferidos para o quadro de cargas prioritárias levam o respetivo condutor neutro, separado do barramento de neutro do Q.G.E.${sw==="man"?" Um comutador manual I-0-II, com posição de corte e encravamento, permite alimentar o quadro de cargas prioritárias diretamente do Q.G.E. (by-pass ao inversor) para manutenção ou avaria.":sw==="ats"?" Um comutador automático com encravamento permite alimentar o quadro de cargas prioritárias diretamente do Q.G.E.":""}`
+    ?`O inversor híbrido liga em série com uma parte da instalação de utilização (cargas prioritárias): um circuito próprio do quadro geral (Q.G.E.), ${R.gen?`a jusante do interruptor diferencial geral (${rcd.idn} mA, tipo ${ao(rcd.type)}, alimentável pelos dois lados, que serve de aparelho geral), com ${lst(["disjuntor",opt.spdAc&&"descarregador de sobretensões"])} e sem diferencial próprio,`:`a jusante do aparelho geral, com ${lst(["disjuntor",opt.rcd&&(rcd.sel?"diferencial seletivo":"diferencial"),opt.spdAc&&"descarregador de sobretensões"])},`} alimenta a porta de rede (GRID) do inversor, e a saída de socorro (BACKUP) alimenta um quadro de cargas prioritárias com os circuitos escolhidos. Os restantes circuitos continuam alimentados diretamente pela rede. Com a rede presente, as cargas prioritárias são alimentadas através do inversor até ${fx(N*ibk,1)} A; na falta da rede, o inversor separa-se da RESP e alimenta apenas o quadro de cargas prioritárias em modo isolado, a partir do gerador fotovoltaico${R.bat?" e da bateria":""}. Os circuitos transferidos para o quadro de cargas prioritárias levam o respetivo condutor neutro, separado do barramento de neutro do Q.G.E.${sw==="man"?" Um comutador manual I-0-II, com posição de corte e encravamento, permite alimentar o quadro de cargas prioritárias diretamente do Q.G.E. (by-pass ao inversor) para manutenção ou avaria, por uma derivação a jusante "+(R.gen||opt.rcd?"do diferencial do circuito do inversor":"do aparelho geral")+" e a montante do respetivo disjuntor"+(R.cprod?" e do contador de produção":"")+".":sw==="ats"?" Um comutador automático com encravamento permite alimentar o quadro de cargas prioritárias diretamente do Q.G.E.":""}`
     :R.s5b
-    ?`O inversor híbrido liga em série com a instalação de utilização, dentro do quadro geral (Q.G.E.): a jusante do aparelho geral, o diferencial de entrada${opt.rcd?` (${rcd.idn} mA, tipo ${ao(rcd.type)})`:""} e um disjuntor${opt.spdAc?", com descarregador de sobretensões,":""} alimentam a porta de rede (GRID) do inversor; a saída de socorro (BACKUP) regressa ao Q.G.E.${sw!=="none"?" através de um comutador "+(sw==="man"?"manual I-0-II":"automático"):""}${rcdBk?" e de um diferencial de 30 mA":""}, que alimenta o barramento de todos os circuitos da instalação. É eliminada a ligação direta entre o diferencial de entrada e esse barramento, para que a rede e a saída de socorro nunca fiquem em paralelo. Com a rede presente, a energia passa através do inversor até ${fx(N*ibk,1)} A; na falta da rede, o inversor separa-se da RESP e alimenta a instalação em modo isolado a partir do gerador fotovoltaico${R.bat?" e da bateria":""}.${sw==="man"?" Na posição I do comutador o barramento é alimentado diretamente da rede (by-pass ao inversor), para manutenção ou avaria.":""}`
+    ?`O inversor híbrido liga em série com a instalação de utilização, dentro do quadro geral (Q.G.E.): a jusante do aparelho geral, o diferencial de entrada${opt.rcd?` (${rcd.idn} mA, tipo ${ao(rcd.type)})`:""} e um disjuntor${opt.spdAc?", com descarregador de sobretensões,":""} alimentam a porta de rede (GRID) do inversor; a saída de socorro (BACKUP) regressa ao Q.G.E.${sw!=="none"?" através de um comutador "+(sw==="man"?"manual I-0-II":"automático"):""}${rcdBk?" e de um diferencial de 30 mA":""}, que alimenta o barramento de todos os circuitos da instalação. É eliminada a ligação direta entre o diferencial de entrada e esse barramento, para que a rede e a saída de socorro nunca fiquem em paralelo. Com a rede presente, a energia passa através do inversor até ${fx(N*ibk,1)} A; na falta da rede, o inversor separa-se da RESP e alimenta a instalação em modo isolado a partir do gerador fotovoltaico${R.bat?" e da bateria":""}.${sw==="man"?` Na posição I do comutador o barramento é alimentado diretamente da rede (by-pass ao inversor), para manutenção ou avaria, por uma derivação a jusante do diferencial de entrada e a montante do disjuntor do inversor${R.cprod?" e do contador de produção":""}, que fica assim protegida pelo aparelho geral e pelo diferencial de entrada.`:""}`
     :topo==="series"
-    ?`O inversor híbrido liga em série entre a rede e a instalação de utilização: a alimentação da rede, a jusante do equipamento de contagem, liga à porta de rede (GRID) do inversor através de um quadro fotovoltaico com ${lst(["disjuntor",opt.rcd&&"diferencial",opt.spdAc&&"descarregador de sobretensões"])}, e o quadro geral (Q.G.E.) da instalação de utilização passa a ser alimentado pela saída de socorro (BACKUP) do inversor. Com a rede presente, a energia passa através do inversor até ${fx(N*ibk,1)} A; na falta da rede, o inversor separa-se da RESP e alimenta a instalação em modo isolado a partir do gerador fotovoltaico${R.bat?" e da bateria":""}.${sw==="man"?" Um comutador manual I-0-II, com posição de corte e encravamento, permite alimentar o Q.G.E. diretamente da rede (by-pass ao inversor) para manutenção ou avaria.":sw==="ats"?" Um comutador automático com encravamento permite alimentar o Q.G.E. diretamente da rede.":""}`
+    ?`O inversor híbrido liga em série entre a rede e a instalação de utilização: a alimentação da rede, a jusante do equipamento de contagem, liga à porta de rede (GRID) do inversor através de um quadro fotovoltaico com ${lst(["disjuntor",opt.rcd&&"diferencial",opt.spdAc&&"descarregador de sobretensões"])}, e o quadro geral (Q.G.E.) da instalação de utilização passa a ser alimentado pela saída de socorro (BACKUP) do inversor. Com a rede presente, a energia passa através do inversor até ${fx(N*ibk,1)} A; na falta da rede, o inversor separa-se da RESP e alimenta a instalação em modo isolado a partir do gerador fotovoltaico${R.bat?" e da bateria":""}.${sw==="man"?` Um comutador manual I-0-II, com posição de corte e encravamento, permite alimentar o Q.G.E. diretamente da rede (by-pass ao inversor) para manutenção ou avaria, por uma derivação no quadro fotovoltaico a jusante ${opt.rcd?"do diferencial":"da entrada"} e a montante do disjuntor do inversor${R.cprod?" e do contador de produção":""}.`:sw==="ats"?" Um comutador automático com encravamento permite alimentar o Q.G.E. diretamente da rede.":""}`
     :topo==="eps"
     ?`Do lado AC, ${N>1?"cada inversor liga":"o inversor liga"} a um quadro fotovoltaico com ${lst(["disjuntor",opt.rcd&&"diferencial",opt.spdAc&&"descarregador de sobretensões"])}${N>1?", com disjuntor geral a alimentar o quadro a partir do Q.G.E.":""}, e daí ao quadro geral (Q.G.E.) da instalação de utilização. Entre o equipamento de contagem e o Q.G.E. é instalada uma caixa de backup do fabricante do inversor: na falta da rede, o seu contactor abre e separa a instalação da RESP, e o inversor passa a alimentar toda a instalação em modo isolado a partir do gerador fotovoltaico${R.bat?" e da bateria":""}; quando a rede regressa, a caixa volta a ligar a instalação à rede.`
     :R.pre
@@ -2451,7 +2458,7 @@ async function sysPdfPages(R,n0=0,tot){ sysRender.lazy=false; sysRender(); tot=t
       o.isoDc==="ext"?"Seccionador com corte em carga, omnipolar, categoria DC-PV2 (IEC 60947-3).":"Seccionador DC: o integrado no inversor (corte em carga, IEC 60947-3, declarado na ficha).",
       o.spdDc==="int"?"Descarregador DC: o integrado no inversor. Afixar no quadro: «Atenção: partes activas DC podem continuar sob tensão depois de seccionadas».":"Afixar no quadro: «Atenção: partes activas DC podem continuar sob tensão depois de seccionadas» (IEC 60364-7-712, 712.514)."];
     const notesAc=[`${R.gen?"Um disjuntor":o.rcd?"Um disjuntor e um diferencial":"Um disjuntor"} por inversor${R.gen?", a jusante de ID0 (interruptor diferencial geral 300 mA S do Q.G.E., alimentável pelos dois lados, com os grupos de 30 mA da casa)":""}${R.N>1?"; disjuntor geral Q0 a alimentar o quadro FV a partir do Q.G.E.":""}. Regime TT: corte também do neutro.${o.rcd?"":" Diferencial a montante no Q.G.E."}`,
-      R.isl?`${R.s5b?"Inversor em série no Q.G.E. (S5b): diferencial de entrada 300 mA S → porta GRID; saída BACKUP → comutador → 30 mA novo → barramento dos circuitos (ponte do diferencial de entrada ao barramento cortada).":R.topo==="crit"?"Inversor em série com cargas prioritárias: circuito do Q.G.E. → porta GRID, saída BACKUP → quadro de cargas prioritárias (neutros separados do Q.G.E.).":R.topo==="series"?"Inversor em série: rede → porta GRID, saída BACKUP → Q.G.E. da casa.":"Caixa de backup entre o contador e o Q.G.E.: abre quando falta a rede e o inversor alimenta a casa em ilha."}${R.sw==="man"?" Comutador I-0-II com encravamento (rede e saída backup nunca em paralelo).":R.sw==="ats"?" Comutador automático com encravamento.":""}${o.npe?" Ligação N–PE em modo ilha pelo inversor ou pela caixa de backup.":""}`
+      R.isl?`${R.s5b?"Inversor em série no Q.G.E. (S5b): diferencial de entrada 300 mA S → porta GRID; saída BACKUP → comutador → 30 mA novo → barramento dos circuitos (ponte do diferencial de entrada ao barramento cortada); entrada de bypass do comutador derivada a jusante do diferencial de entrada, antes do disjuntor do inversor.":R.topo==="crit"?"Inversor em série com cargas prioritárias: circuito do Q.G.E. → porta GRID, saída BACKUP → quadro de cargas prioritárias (neutros separados do Q.G.E.).":R.topo==="series"?"Inversor em série: rede → porta GRID, saída BACKUP → Q.G.E. da casa.":"Caixa de backup entre o contador e o Q.G.E.: abre quando falta a rede e o inversor alimenta a casa em ilha."}${R.sw==="man"?" Comutador I-0-II com encravamento (rede e saída backup nunca em paralelo).":R.sw==="ats"?" Comutador automático com encravamento.":""}${o.npe?" Ligação N–PE em modo ilha pelo inversor ou pela caixa de backup.":""}`
         :(o.spdAc?"Descarregador AC com a protecção de reserva (fusível ou disjuntor) indicada pelo fabricante.":"Sem descarregador AC no quadro FV: usa o do Q.G.E."),
       R.cprod?`Contador de produção (totalizador) a jusante ${R.N>1?"de Q0":"das protecções do inversor"}, com telecontagem${R.cpNeed?": obrigatório, potência instalada "+fmt(R.Pinst,2)+" kW > 4 kW ("+CPROD_LEI+")":""}.`:null,
       "Afixar no Q.G.E. e junto ao contador o aviso de dupla alimentação: instalação com produção própria (IEC 60364-7-712, 712.514)."].filter(Boolean);
@@ -3147,6 +3154,9 @@ const QD_RULES=`text{font-family:"IBM Plex Sans",Arial,Helvetica,sans-serif}
 .under{fill:none;stroke:var(--q-bg);stroke-width:8;stroke-linejoin:round}
 .w{fill:none;stroke-width:2.8;stroke-linejoin:round;stroke-linecap:round}
 .w.L{stroke:var(--q-L)}
+.w.L2{stroke:var(--q-L2)}
+.w.L3{stroke:var(--q-L3)}
+.w.t3{stroke-width:2}
 .w.N{stroke:var(--q-N)}
 .w.PE{stroke:var(--q-PE)}
 .w.PEy{stroke:var(--q-PEy);stroke-dasharray:6 6;stroke-linecap:butt}
@@ -3155,6 +3165,7 @@ const QD_RULES=`text{font-family:"IBM Plex Sans",Arial,Helvetica,sans-serif}
 .w.COM{stroke:var(--q-COM);stroke-width:1.6;stroke-dasharray:7 5}
 .w.dsh{stroke-dasharray:7 5}
 .j.L{fill:var(--q-L)}
+.j.L3b{fill:var(--q-L);stroke:var(--q-L2);stroke-width:1.5}
 .j.N{fill:var(--q-N)}
 .j.PE{fill:var(--q-PE)}
 .j.DCP{fill:var(--q-DCP)}
@@ -3172,8 +3183,8 @@ const QD_RULES=`text{font-family:"IBM Plex Sans",Arial,Helvetica,sans-serif}
 .tl{font-family:"IBM Plex Mono","Courier New",monospace;font-size:10px;fill:var(--q-ink);stroke-width:3px}
 .tg{font-family:"IBM Plex Mono","Courier New",monospace;font-size:10.5px;font-weight:500;fill:var(--q-new);stroke-width:3px}`;
 const qdScope=(css,p)=>css.replace(/(^|\})\s*([^{}]+)\{/g,(m,a,sel)=>a+"\n"+sel.split(",").map(x=>p+" "+x.trim()).join(",")+"{");
-const QD_LIGHT="--q-bg:#ffffff;--q-ink:#1d2420;--q-muted:#5b665f;--q-line:#cdd3ce;--q-dev:#eef1ee;--q-devnew:#e3f1ec;--q-new:#0f6b5c;--q-warn:#a15c00;--q-warnbg:#fff4e2;--q-L:#8a5428;--q-N:#1d63c9;--q-PE:#1f9a3a;--q-PEy:#e7c400;--q-DCP:#d42a2a;--q-DCN:#2a2f2c;--q-COM:#7a7f85";
-const QD_DARK="--q-bg:var(--bg);--q-ink:#e4e9e5;--q-muted:#9aa59e;--q-line:#36403b;--q-dev:#222a26;--q-devnew:#1d3830;--q-new:#4cc3a8;--q-warn:#f0b35a;--q-warnbg:#2e2414;--q-L:#c98a52;--q-N:#5b9bff;--q-PE:#3fc25e;--q-PEy:#e7c400;--q-DCP:#ff5a5a;--q-DCN:#c9d0cb;--q-COM:#8d949b";
+const QD_LIGHT="--q-bg:#ffffff;--q-ink:#1d2420;--q-muted:#5b665f;--q-line:#cdd3ce;--q-dev:#eef1ee;--q-devnew:#e3f1ec;--q-new:#0f6b5c;--q-warn:#a15c00;--q-warnbg:#fff4e2;--q-L:#8a5428;--q-L2:#1d2420;--q-L3:#8a9096;--q-N:#1d63c9;--q-PE:#1f9a3a;--q-PEy:#e7c400;--q-DCP:#d42a2a;--q-DCN:#2a2f2c;--q-COM:#7a7f85";
+const QD_DARK="--q-bg:var(--bg);--q-ink:#e4e9e5;--q-muted:#9aa59e;--q-line:#36403b;--q-dev:#222a26;--q-devnew:#1d3830;--q-new:#4cc3a8;--q-warn:#f0b35a;--q-warnbg:#2e2414;--q-L:#c98a52;--q-L2:#e4e9e5;--q-L3:#8a9299;--q-N:#5b9bff;--q-PE:#3fc25e;--q-PEy:#e7c400;--q-DCP:#ff5a5a;--q-DCN:#c9d0cb;--q-COM:#8d949b";
 { const st=document.createElement("style");
   st.textContent=`svg.qd{${QD_LIGHT};--q-bg:var(--bg)}\n@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) svg.qd{${QD_DARK}}}\n:root[data-theme="dark"] svg.qd{${QD_DARK}}\n`+qdScope(QD_RULES,"svg.qd");
   document.head.appendChild(st); }
@@ -3183,8 +3194,21 @@ function qdSvg(R){
   const P2=ph==1?"2P":"4P", cur=sy.curve, tri=ph==3;
   let E="",Wr="",D="",T="";
   const tx=(x,y,s,cl="lbl",a="start")=>{ T+=`<text x="${x}" y="${y}" class="${cl}" text-anchor="${a}">${s}</text>`; };
-  const wire=(k,pts,dash)=>{ const d="M"+pts.map(p=>p[0]+","+p[1]).join(" L"); Wr+=`<path d="${d}" class="under"/><path d="${d}" class="w ${k}${dash?" dsh":""}"/>`+(k==="PE"?`<path d="${d}" class="w PEy"/>`:""); };
-  const dot=(k,x,y)=>{ Wr+=`<circle cx="${x}" cy="${y}" r="3.4" class="j ${k}"/>`; };
+  // trifásico: cada percurso de fase dá três condutores paralelos L1, L2, L3 (afastados TS px), com L1 à esquerda / em cima no aparelho onde chega
+  const TS=4;
+  const offPath=(pts,o)=>{ const p=pts.filter((q,i)=>!i||q[0]!==pts[i-1][0]||q[1]!==pts[i-1][1]); if(p.length<2) return p;
+    const nrm=(a,b)=>{ const dx=Math.sign(b[0]-a[0]), dy=Math.sign(b[1]-a[1]); return [-dy,dx]; };
+    const ns=p.slice(1).map((q,i)=>nrm(p[i],q));
+    return p.map((q,i)=>{ const a=ns[Math.max(0,i-1)], b=ns[Math.min(ns.length-1,i)], n=(i===0)?b:(i===p.length-1)?a:(a[0]===b[0]&&a[1]===b[1])||(a[0]===-b[0]&&a[1]===-b[1])?a:[a[0]+b[0],a[1]+b[1]];
+      return [q[0]+o*n[0],q[1]+o*n[1]]; }); };
+  const pd=pts=>"M"+pts.map(p=>p[0]+","+p[1]).join(" L");
+  const wire=(k,pts,dash)=>{
+    if(tri&&k==="L"){ const p=pts.filter((q,i)=>!i||q[0]!==pts[i-1][0]||q[1]!==pts[i-1][1]); if(p.length<2) return;
+      const a=p[p.length-2], b=p[p.length-1], nl=[-Math.sign(b[1]-a[1]),Math.sign(b[0]-a[0])], sg=Math.sign(nl[0]+nl[1])||1;
+      const ds=[-1,0,1].map(i=>pd(offPath(p,i*TS*sg)));
+      Wr+=ds.map(d=>`<path d="${d}" class="under" style="stroke-width:6"/>`).join("")+ds.map((d,i)=>`<path d="${d}" class="w t3 ${["L","L2","L3"][i]}${dash?" dsh":""}"/>`).join(""); return; }
+    const d=pd(pts); Wr+=`<path d="${d}" class="under"/><path d="${d}" class="w ${k}${dash?" dsh":""}"/>`+(k==="PE"?`<path d="${d}" class="w PEy"/>`:""); };
+  const dot=(k,x,y)=>{ Wr+=tri&&k==="L"?`<circle cx="${x}" cy="${y}" r="6.5" class="j L3b"/>`:`<circle cx="${x}" cy="${y}" r="3.4" class="j ${k}"/>`; };
   const enc=(x,y,w,h,title,sub)=>{ E+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" class="enc"/><rect x="${x}" y="${y}" width="${w}" height="26" rx="10" class="enchd"/><rect x="${x}" y="${y+16}" width="${w}" height="10" class="enchd"/>`;
     tx(x+12,y+18,title,"enct"); if(sub) tx(x+w-12,y+17,sub,"encs","end"); };
   const rail=(x,y,w)=>{ E+=`<rect x="${x}" y="${y}" width="${w}" height="12" class="rail"/>`; };
@@ -3196,6 +3220,7 @@ function qdSvg(R){
     return d; };
   // pente: saída de um aparelho (ou ponto) para as entradas de vários aparelhos da fila de baixo
   const comb=(src,kids,kL="L",kN="N")=>{ if(!kids.length) return; const top=Math.min(...kids.map(k=>k.tL[1])), yL=top-40, yN=top-30;
+    if(kids.length===1){ const k=kids[0]; wire(kL,[src.bL,[src.bL[0],yL],[k.tL[0],yL],k.tL]); wire(kN,[src.bN,[src.bN[0],yN],[k.tN[0],yN],k.tN]); return; } // um só aparelho: um percurso contínuo (em trifásico as três fases ficam paralelas)
     const xsL=[src.bL[0],...kids.map(k=>k.tL[0])], xsN=[src.bN[0],...kids.map(k=>k.tN[0])];
     wire(kL,[src.bL,[src.bL[0],yL]]); wire(kN,[src.bN,[src.bN[0],yN]]);
     if(Math.min(...xsL)<Math.max(...xsL)) wire(kL,[[Math.min(...xsL),yL],[Math.max(...xsL),yL]]);
@@ -3224,7 +3249,9 @@ function qdSvg(R){
   const qf1=R.N>1&&R.fd?nw("Q0",[`Disj. ${R.fd.c.In} A`,"geral quadro FV",`${P2}`],"new",{out:pm?null:"inv",kids:pm?[pm]:[]})
     :nw("QF1",mcbLines(ac.c.In,"novo"),"new",{out:pm?null:"inv",kids:pm?[pm]:[]});
   const spdN=opt.spdAc?nw("QFS",[`Disj. ${tri?"4P":"2P"}`,"protecção","do SPD","opcional"],"opt",{kids:[nw("F-SPD",["Descarreg.",`AC tipo ${sy.lps?"1+2":"2"}`,tri?"3P+N 275 V":"1P+N 275 V"],"new",{w:70,pe:true})]}):null;
-  const branch=[...(spdN?[spdN]:[]),qf1];
+  // bypass (entrada I do comutador): bornes XB a jusante do diferencial do lado da rede e a montante de QF1 e do contador de produção
+  const xb=R.bk&&sw!=="none"?nw("XB",["Bornes","bypass","→ SC (I)"],"new",{w:52,byp:true}):null;
+  const branch=[...(xb?[xb]:[]),...(spdN?[spdN]:[]),qf1];
   let ubTitle, ubSub="", roots, feedTxt="";
   const house=(code,l2,cls)=>nw(code,["Dif. 30 mA","tipo A",l2],cls,{out:"house"});
   if(R.qgeT&&R.gen){ ubTitle="Q.G.E. (remodelado)"; ubSub=R.pc?`contratada ${fmt(R.pc,2)} kVA`:"";
@@ -3288,9 +3315,9 @@ function qdSvg(R){
     wire("L",[[xj,src.bL[1]],[xj,200],[160,200]]); wire("N",[[xj+10,src.bN[1]],[xj+10,212],[160,212]]);
     tx(xj+14,src.bL[1]+30,"derivação","lbls");
   } else srcRoute(src,rootDevs);
-  if(R.meter&&R.box){ const cy=meterY+86; E+=`<circle cx="60" cy="${cy}" r="7" class="ct"/>`; tx(74,cy+4,"TC / medidor","lbls");
+  if(R.meter&&R.box){ const cy=meterY+86; D+=`<circle cx="60" cy="${cy}" r="${tri?9:7}" class="ct"/>`; tx(74,cy+4,"TC / medidor","lbls");
     wire("COM",[[67,cy],[96,cy],[96,meterY+62],[IX-20,meterY+62],[IX-20,IY+210],[IX,IY+210]]); tx(IX-6,IY+204,"medidor (RS485)","lbls","end"); }
-  else if(R.meter){ const cx=meterX+130+28; E+=`<circle cx="${cx}" cy="${meterY+40}" r="7" class="ct"/>`; tx(cx,meterY+20,"TC / medidor","lbls","middle");
+  else if(R.meter){ const cx=meterX+130+28; D+=`<circle cx="${cx}" cy="${meterY+40}" r="${tri?9:7}" class="ct"/>`; tx(cx,meterY+20,"TC / medidor","lbls","middle");
     wire("COM",[[cx,meterY+47],[cx,meterY+62],[IX-20,meterY+62],[IX-20,IY+210],[IX,IY+210]]); tx(IX-6,IY+204,"medidor (RS485)","lbls","end"); }
 
   // saídas da casa e PE do descarregador
@@ -3313,14 +3340,15 @@ function qdSvg(R){
   if(isl&&opt.npe) il.push("N-PE em ilha: relé interno (confirmar) ou KNP");
   if(R.box) il.push("Comunica com a caixa de backup");
   il.forEach((l,i)=>tx(IX+14,IY+72+i*16,l,"lbls"));
-  const port=(x,lab)=>{ E+=`<circle cx="${x}" cy="${IB}" r="4" class="port"/>`; tx(x,IB-10,lab,"tl","middle"); };
+  const port=(x,lab)=>{ if(tri&&lab==="L"){ [-TS,0,TS].forEach(d=>{ E+=`<circle cx="${x+d}" cy="${IB}" r="2.6" class="port"/>`; }); tx(x+6,IB-10,"L1-3","tl","end"); return; }
+    E+=`<circle cx="${x}" cy="${IB}" r="4" class="port"/>`; tx(x,IB-10,lab,"tl","middle"); };
   tx((P.gL+P.gPE)/2,IB-26,inv.hybrid?"GRID":"AC","tg","middle"); port(P.gL,"L"); port(P.gN,"N"); port(P.gPE,"PE");
   if(isl){ tx((P.eL+P.ePE)/2,IB-26,topo==="eps"?"EPS":"BACKUP","tg","middle"); port(P.eL,"L"); port(P.eN,"N"); port(P.ePE,"PE"); }
   if(R.bat){ tx((P.bP+P.bN)/2,IB-26,"BAT","tg","middle"); port(P.bP,"+"); port(P.bN,"−"); }
   tx((P.vN+P.vP)/2,IB-26,"PV","tg","middle"); port(P.vN,"−"); port(P.vP,"+");
 
   /* ---------- PE: barramento de terra comum e eléctrodo ---------- */
-  const eX=UBx+70, xR=W-24;
+  const eX=xb?peb.x+60:UBx+70, xR=W-24; // com bypass, o condutor de terra desce pela barra PE (à esquerda passam os condutores do bypass)
   wire("PE",[[eX,yBus],[xR,yBus]]);
   wire("PE",[[peb.x+60,peb.y+14],[peb.x+60,yBus]]); dot("PE",peb.x+60,yBus);
   wire("PE",[[P.gPE,IB],[P.gPE,yBus]]); dot("PE",P.gPE,yBus);
@@ -3368,7 +3396,7 @@ function qdSvg(R){
   if(hasLB){ const lbTitle=R.crit?"Quadro prioritário (novo)":R.s5b?"Q.G.E. · lado BACKUP (mesmo quadro)":"Quadro de protecção · saída BACKUP";
     const leaves=R.crit?["QF3","QF4","QF5"].map(c=>nw(c,["circ.","prior."],"",{w:46,out:"load"})):R.s5b?["c1","c2","c3"].map(c=>nw("QF",["circ.","existente"],"",{w:52,out:"load"})):[];
     const idb=rcdBk?nw(R.crit||R.s5b?"IDF2":"IDB",[`Dif. ${rcdBk.idn} mA`,`tipo A${rcdBk.sel?" S":""}`,`${rcdBk.In} A ${rcdBk.poles}`,R.s5b?"novo":""],R.s5b||R.crit?"new":"new",{kids:leaves}):null;
-    const scN=sw!=="none"?nw("SC",[sw==="ats"?"Comutador auto":"Comutador",`I-0-II · ${P2}`,"II ← bypass",`I ← ${topo==="eps"?"EPS":"BACKUP"}`],R.crit?"":"new",{w:100,sc:true}):null;
+    const scN=sw!=="none"?nw("SC",[sw==="ats"?"Comutador auto":"Comutador",`I-0-II · ${P2}`,"I ← rede (XB)",`II ← ${topo==="eps"?"EPS":"BACKUP"}`],R.crit?"":"new",{w:100,sc:true}):null;
     let chainT;
     if(scN&&idb&&R.rcdAfter){ scN.kids=[idb]; chainT=scN; } else if(scN&&idb){ idb.kids=[{...scN,kids:leaves}]; chainT=idb; } else if(scN){ scN.kids=leaves; chainT=scN; } else if(idb) chainT=idb; else chainT=null;
     const qf2=nw("QF2",mcbLines(bkC.c.In),R.crit?"":"new",{kids:chainT?[chainT]:leaves});
@@ -3376,7 +3404,7 @@ function qdSvg(R){
     const LBw=Math.max(DX+10-LBx,x0+LTb.w+60-LBx), LBh=60+LTb.rows*ROWH+40;
     enc(LBx,LBy,LBw,LBh,lbTitle,R.crit?`máx. ${fmt(N*R.ibk,1)} A pelo inversor`:"");
     for(let r=0;r<LTb.rows;r++) rail(LBx+15,LTb.y0+r*ROWH+39,LBw-30);
-    // o comutador tem duas entradas: II (bypass) à esquerda, I (saída do inversor) à direita
+    // o comutador tem duas entradas: I (bypass, rede) à esquerda, II (saída do inversor) à direita
     const go=n=>{ const o={cls:n.cls,w:n.w}; if(n.sc) o.tIn=[6,26]; n.D=dev(n.code,n.lines,n.X,LTb.y0+n.d*ROWH,o); (n.kids||[]).forEach(go); (n.kids||[]).length&&comb(n.D,n.kids.map(k=>k.D)); };
     go(qf2);
     wire("L",[[P.eL,IB],qf2.D.tL]); wire("N",[[P.eN,IB],qf2.D.tN]);
@@ -3385,9 +3413,9 @@ function qdSvg(R){
     E+=`<rect x="${pbx}" y="${LTb.y0+20}" width="12" height="${LBh-110}" rx="3" class="pebar"/>`; tx(pbx-4,lbBot-30,"Barra PE","lbls","end");
     wire("PE",[[pbx+6,yBus],[pbx+6,LTb.y0+20]]); dot("PE",pbx+6,yBus);
     const sc=find([qf2],n=>n.sc);
-    if(sc){ const y2=sc.D.y-30, y1=sc.D.y-20, xl=sc.D.cx-34, xn=sc.D.cx-18, tL=UBx+UBw-60, tN=UBx+UBw-46;
-      wire("L",[[tL,chL],[tL,y1],[xl,y1],[xl,sc.D.y]]); wire("N",[[tN,chN],[tN,y2],[xn,y2],[xn,sc.D.y]]); dot("L",tL,chL); dot("N",tN,chN);
-      tx(tL-6,(chL+y1)/2,"bypass (II)","lbls","end"); }
+    if(sc&&xb&&xb.D){ const y2=sc.D.y-30, y1=sc.D.y-20, xl=sc.D.cx-34, xn=sc.D.cx-18;
+      wire("L",[xb.D.bL,[xb.D.bL[0],y1],[xl,y1],[xl,sc.D.y]]); wire("N",[xb.D.bN,[xb.D.bN[0],y2],[xn,y2],[xn,sc.D.y]]);
+      tx(xb.D.bL[0]-8,ubBot+44,"bypass → SC (I)","lbls","end"); tx(xb.D.bL[0]-8,ubBot+58,"mesma secção da entrada","lbls","end"); }
     // KNP: contactor N-PE externo, opcional
     if(opt.npe){ const k=dev("KNP",["Contactor","N-PE NF","opcional"],qf2.D.x+qf2.D.w+40,qf2.D.y,{cls:"opt"}), yq=qf2.D.y+qf2.D.h+12;
       wire("N",[[qf2.D.bN[0],yq],[k.bL[0],yq],k.bL],true); dot("N",qf2.D.bN[0],yq);
@@ -3410,7 +3438,7 @@ function qdSvg(R){
   tx(eX+28,eY+6,`Eléctrodo de terra · RA ≤ ${fmt(rcd.RAmax,0)} Ω`,"lblb");
   tx(eX+8,yBus+18,"condutor de terra / ligações equipotenciais","lbls");
   // legenda
-  const H=eY+70, lg=[["L",tri?"Fases L1-L3 (1 traço)":"Fase L"],["N","Neutro N"],["PE","Protecção PE"],["DCP","DC +"],["DCN","DC −"],["COM","Comunicação"]];
+  const H=eY+70, lg=[...(tri?[["L","Fase L1"],["L2","Fase L2"],["L3","Fase L3"]]:[["L","Fase L"]]),["N","Neutro N"],["PE","Protecção PE"],["DCP","DC +"],["DCN","DC −"],["COM","Comunicação"]];
   let lx=20; const ly=H-20; let LG="";
   lg.forEach(([k,t])=>{ const d=`M${lx},${ly} L${lx+28},${ly}`; LG+=`<path d="${d}" class="w ${k}"/>`+(k==="PE"?`<path d="${d}" class="w PEy"/>`:"")+`<text x="${lx+34}" y="${ly+4}" class="lbl">${t}</text>`; lx+=34+t.length*6.6+24; });
   LG+=`<rect x="${lx}" y="${ly-8}" width="22" height="16" rx="3" class="dev new"/><text x="${lx+28}" y="${ly+4}" class="lbl">novo</text>`; lx+=80;
@@ -3440,10 +3468,11 @@ function qdNotes(R){
     opt.npe?(R.box?"Ligação N–PE em ilha feita pela caixa de backup.":"Ligação N–PE em ilha: pelo inversor (confirmar no manual ou com o fabricante, ensaio em ilha no arranque) ou pelo contactor KNP externo. Nunca as duas.")
       :"Sem ligação N–PE em ilha: os diferenciais deixam de proteger quando falta a rede.",
     sw!=="none"&&R.bk?`Comutador ${sw==="ats"?"automático":"I-0-II"} ${R.ph==1?"2P":"4P"} com posição 0${R.rcdAfter?`, antes do ${rcdBk.idn} mA, que protege nas duas posições`:""}.`:null,
+    sw!=="none"&&R.bk?`Bypass (entrada I do comutador): bornes XB a jusante ${opt.rcd?(rcd.gen?"de ID0":"do diferencial do lado da rede"):"do corte geral"} e a montante de QF1${R.cprod?" e do PM":""}, com condutores da secção da entrada (protegidos pelo corte geral). Nunca derivar da rede antes das protecções.`:null,
     R.crit?"Os circuitos que passam para o quadro prioritário levam o seu neutro, separado da barra de neutros do Q.G.E.":null,
     R.s5b?"Cortar a ponte entre o diferencial de entrada e o barramento dos circuitos: o barramento só é alimentado pelo comutador.":null,
     R.bk?`Corrente de passagem do inversor: ${fmt(R.N*R.ibk,1)} A.`:null].filter(Boolean)]);
-  const simp=[R.ph==3?"Trifásico: cada traço L representa L1, L2 e L3 (aparelhos 4P).":null,R.N>1?`${R.N} inversores: desenhado um, com Q0 a alimentar o quadro FV; cada inversor tem o seu disjuntor (ver o esquema do quadro AC no separador 2).`:null,
+  const simp=[R.ph==3?"Trifásico: fases L1 (castanho), L2 (preto) e L3 (cinzento) e neutro N (azul) em todos os aparelhos 4P, do contador ao inversor e à saída BACKUP. Os circuitos monofásicos da casa repartem-se pelas três fases.":null,R.N>1?`${R.N} inversores: desenhado um, com Q0 a alimentar o quadro FV; cada inversor tem o seu disjuntor (ver o esquema do quadro AC no separador 2).`:null,
     "Esquema de princípio: confirme bornes, secções e definições no manual do inversor e da bateria.",R.cprod?"PM: contador de produção (totalizador), obrigatório acima de 4 kW.":null].filter(Boolean);
   out.push(["Notas do desenho",simp]);
   return out;
