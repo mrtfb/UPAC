@@ -280,8 +280,8 @@ function qdSvg(R){
 
   /* ---------- quadro de baixo: saída BACKUP (S6 quadro prioritário, S5b barramento do Q.G.E., S5 quadro de protecção) ---------- */
   if(hasLB){ const lbTitle=R.crit?"Quadro prioritário (novo)":R.s5b?"Q.G.E. · lado BACKUP (mesmo quadro)":"Quadro de protecção · saída BACKUP";
-    const leaves=R.crit?["QF3","QF4","QF5"].map(c=>nw(c,["circ.","prior."],"",{w:46,out:"load"})):R.s5b?["c1","c2","c3"].map(c=>nw("QF",["circ.","existente"],"",{w:52,out:"load"})):[];
-    const idb=rcdBk?nw(R.crit||R.s5b?"IDF2":"IDB",[`Dif. ${rcdBk.idn} mA`,`tipo A${rcdBk.sel?" S":""}`,`${rcdBk.In} A ${rcdBk.poles}`,R.s5b?"novo":""],R.s5b||R.crit?"new":"new",{kids:leaves}):null;
+    const leaves=R.crit?["QF3","QF4","QF5"].map(c=>nw(c,["circ.","prior."],"",{w:46,out:"load"})):R.s5b?["c1","c2","c3"].map(c=>nw("QF",R.has30?["circ.","existente","c/ 30 mA"]:["circ.","existente"],"",{w:52,out:"load"})):[];
+    const idb=rcdBk?nw(R.crit||R.s5b?"IDF2":"IDB",[`Dif. ${rcdBk.idn} mA`,`tipo A${rcdBk.inst?" inst.":""}`,`${rcdBk.In} A ${rcdBk.poles}`,R.s5b||R.crit?"novo":""],R.s5b||R.crit?"new":"new",{kids:leaves}):null;
     const scN=sw!=="none"?nw("SC",[sw==="ats"?"Comutador auto":"Comutador",`I-0-II · ${P2}`,"I ← rede (XB)",`II ← ${topo==="eps"?"EPS":"BACKUP"}`],R.crit?"":"new",{w:100,sc:true}):null;
     let chainT;
     if(scN&&idb&&R.rcdAfter){ scN.kids=[idb]; chainT=scN; } else if(scN&&idb){ idb.kids=[{...scN,kids:leaves}]; chainT=idb; } else if(scN){ scN.kids=leaves; chainT=scN; } else if(idb) chainT=idb; else chainT=null;
@@ -313,7 +313,7 @@ function qdSvg(R){
     outs.forEach(n=>{ wire("L",[n.D.bL,[n.D.bL[0],lbBot+12]]); wire("N",[n.D.bN,[n.D.bN[0],lbBot+12]]); wire("PE",[[pbx,n.D.y+n.D.h+20],[n.D.cx+2,n.D.y+n.D.h+20],[n.D.cx+2,lbBot+12]]); });
     if(outs.length) tx(outs[0].D.x,lbBot+28,R.crit?"↓ circuitos prioritários (L, N, PE)":"↓ circuitos da casa (L, N, PE)","lbls");
     else if(ls){ wire("L",[ls.D.bL,[ls.D.bL[0],lbBot+12]]); wire("N",[ls.D.bN,[ls.D.bN[0],lbBot+12]]); wire("PE",[[pbx,lbBot-14],[ls.D.cx+26,lbBot-14],[ls.D.cx+26,lbBot+12]]);
-      tx(ls.D.x,lbBot+28,"↓ Q.G.E. da casa (existente, com os seus 30 mA)","lbls"); }
+      tx(ls.D.x,lbBot+28,R.has30?"↓ Q.G.E. da casa (existente, com os seus 30 mA)":"↓ Q.G.E. da casa (existente)","lbls"); }
     if(R.crit) tx(LBx+14,lbBot-12,"Neutros dos circuitos movidos separados do Q.G.E.","lbls");
     if(R.s5b) tx(LBx+14,lbBot-12,"Ponte do dif. de entrada ao barramento cortada","lbls");
     yMax=Math.max(yMax,lbBot+40);
@@ -357,6 +357,8 @@ function qdNotes(R){
     sw!=="none"&&R.bk?`Bypass (entrada I do comutador): bornes XB a jusante ${opt.rcd?(rcd.gen?"de ID0":"do diferencial do lado da rede"):"do corte geral"} e a montante de QF1${R.cprod?" e do PM":""}, com condutores da secção da entrada (protegidos pelo corte geral). Nunca derivar da rede antes das protecções.`:null,
     R.crit?"Os circuitos que passam para o quadro prioritário levam o seu neutro, separado da barra de neutros do Q.G.E.":null,
     R.s5b?"Cortar a ponte entre o diferencial de entrada e o barramento dos circuitos: o barramento só é alimentado pelo comutador.":null,
+    R.bk&&rcdBk?(rcdBk.inst?`${R.crit||R.s5b?"IDF2":"IDB"}: ${rcdBk.idn} mA tipo A instantâneo (sem S), porque os circuitos já têm os seus 30 mA. Fica selectivo por tempo com o ${rcd.idn} mA S do lado da rede; nunca dois 300 mA S em série.`
+      :`${R.crit||R.s5b?"IDF2":"IDB"}: 30 mA tipo A, porque os circuitos não têm 30 mA próprios. De preferência 2 ou 3, um por grupo (iluminação, tomadas, zonas húmidas).`):null,
     R.bk?`Corrente de passagem do inversor: ${fmt(R.N*R.ibk,1)} A.`:null].filter(Boolean)]);
   const simp=[R.ph==3?"Trifásico: fases L1 (castanho), L2 (preto) e L3 (cinzento) e neutro N (azul) em todos os aparelhos 4P, do contador ao inversor e à saída BACKUP. Os circuitos monofásicos da casa repartem-se pelas três fases.":null,R.N>1?`${R.N} inversores: desenhado um, com Q0 a alimentar o quadro FV; cada inversor tem o seu disjuntor (ver o esquema do quadro AC no separador 2).`:null,
     "Esquema de princípio: confirme bornes, secções e definições no manual do inversor e da bateria.",R.cprod?"PM: contador de produção (totalizador), obrigatório acima de 4 kW.":null].filter(Boolean);
